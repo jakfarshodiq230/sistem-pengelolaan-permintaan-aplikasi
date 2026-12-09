@@ -1,13 +1,37 @@
-# OS & Editor
+# =====================================================================
+# .gitignore — SIPP-APP Diskominfo Kabupaten Lampung Utara
+# Sesuai Ketentuan Bagian 7.2: Mengabaikan .env, vendor/, node_modules/,
+# cache runtime, dan artefak build besar selain APK resmi di /release.
+# =====================================================================
+
+# 1. Sistem Operasi & Editor / IDE
 .DS_Store
 Thumbs.db
+Desktop.ini
+~$*
+*.swp
+*.swo
 .idea/
 .vscode/
+.fleet/
+.nova/
+.zed/
 
-# Dokumen soal seleksi lokal (tidak ikut ke repositori)
+# 2. Konfigurasi Agen / Asisten Lokal
+.claude/
+mobile/.claude/
+AGENTS.md
+CLAUDE.md
+mobile/AGENTS.md
+mobile/CLAUDE.md
+
+# 3. Dokumen Soal Lokal & Arsip Paket Pengumpulan
 *.docx
+*.zip
+*.rar
+*.7z
 
-# Environment & Secrets (WAJIB TIDAK DI-COMMIT)
+# 4. Environment, Kredensial & Kunci Rahasia (WAJIB TIDAK DI-COMMIT)
 .env
 .env.*
 !.env.example
@@ -17,37 +41,69 @@ backend/.env.*
 mobile/.env
 mobile/.env.*
 !mobile/.env.example
+auth.json
+backend/auth.json
+*.pem
+*.key
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
 
-# Backend dependencies & runtime files
+# 5. Backend Laravel 11 (/backend)
 backend/vendor/
 backend/node_modules/
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/bootstrap/cache/*.php
 backend/storage/*.key
+backend/storage/pail/
 backend/storage/logs/*.log
+backend/storage/app/private/*
+!backend/storage/app/private/.gitignore
+backend/storage/app/public/lampiran/*
+!backend/storage/app/public/lampiran/.gitignore
 backend/storage/framework/cache/data/*
 !backend/storage/framework/cache/data/.gitignore
 backend/storage/framework/sessions/*
 !backend/storage/framework/sessions/.gitignore
+backend/storage/framework/testing/*
+!backend/storage/framework/testing/.gitignore
 backend/storage/framework/views/*.php
-backend/storage/app/public/lampiran/*
-!backend/storage/app/public/lampiran/.gitignore
-backend/public/storage
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
 
-# Mobile dependencies & large build artifacts
+# 6. Mobile React Native / Expo (/mobile)
 mobile/node_modules/
 mobile/.expo/
-mobile/.claude/
-mobile/AGENTS.md
-mobile/CLAUDE.md
+mobile/.expo-shared/
 mobile/dist/
 mobile/web-build/
+mobile/build/
 mobile/android/
 mobile/ios/
+.metro-health-check*
+*.tsbuildinfo
 
-# Postman Desktop local sync cache (keep docs/postman_collection.json tracked)
+# 7. Log Manajer Paket
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 8. Cache Local Mode Postman Desktop
+# (Tetap melacak docs/postman_collection.json dan folder dokumentasi docs/Postman, docs/Web, docs/Mobile)
 docs/.postman/
-docs/postman/
 docs/SIPP-APP*
 
-# Release folder: izinkan file APK di /release
+# 9. Artefak Binary Mobile: Abaikan semua APK/AAB liar KECUALI APK rilis resmi di /release
+*.apk
+*.aab
+*.ipa
 !release/
 !release/*.apk
