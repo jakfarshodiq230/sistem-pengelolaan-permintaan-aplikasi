@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PermintaanController extends Controller
@@ -369,6 +370,38 @@ class PermintaanController extends Controller
 
             return back()->withInput()->with('error', $e->getMessage());
         }
+    }
+
+    public function previewLampiran(Permintaan $permintaan, Lampiran $lampiran): BinaryFileResponse|StreamedResponse
+    {
+        Gate::authorize('view', $permintaan);
+
+        if ((int) $lampiran->permintaan_id !== (int) $permintaan->id) {
+            abort(404, 'Lampiran tidak ditemukan pada permintaan ini.');
+        }
+
+        if (! Storage::disk('local')->exists($lampiran->path)) {
+            abort(404, 'Berkas fisik lampiran tidak ditemukan.');
+        }
+
+        $allowedInlineMimes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+        ];
+
+        // Bila tipe di luar PDF/JPG/PNG, paksa unduh demi keamanan (anti-XSS)
+        if (! in_array($lampiran->tipe, $allowedInlineMimes, true)) {
+            return $this->downloadLampiran($permintaan, $lampiran);
+        }
+
+        $safeFilename = str_replace(['"', "\r", "\n"], '', $lampiran->nama_file);
+
+        return response()->file(Storage::disk('local')->path($lampiran->path), [
+            'Content-Type' => $lampiran->tipe,
+            'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function downloadLampiran(Permintaan $permintaan, Lampiran $lampiran): StreamedResponse

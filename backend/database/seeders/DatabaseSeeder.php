@@ -418,9 +418,36 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        // Buat contoh berkas lampiran PDF fiktif yang aman di storage private
+        // Buat contoh berkas lampiran PDF KAK fiktif yang memiliki teks terbaca saat dipratinjau
         Storage::disk('local')->makeDirectory('lampiran');
-        $samplePdfContent = "%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer<< /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF";
+        $buildReadablePdf = function (string $nomor, string $judul, string $opdNama): string {
+            $safeJudul = substr(preg_replace('/[^A-Za-z0-9 .,()-]/', '', $judul), 0, 75);
+            $safeOpd = substr(preg_replace('/[^A-Za-z0-9 .,()-]/', '', $opdNama), 0, 65);
+            $stream = "BT\n"
+                . "/F1 16 Tf 50 770 Td (KERANGKA ACUAN KERJA \\(KAK\\) USULAN APLIKASI) Tj\n"
+                . "/F1 11 Tf 0 -22 Td (Dinas Komunikasi dan Informatika Kabupaten Lampung Utara) Tj\n"
+                . "0 -30 Td (Nomor Permintaan : {$nomor}) Tj\n"
+                . "0 -18 Td (Perangkat Daerah : {$safeOpd}) Tj\n"
+                . "0 -18 Td (Judul Usulan     : {$safeJudul}) Tj\n"
+                . "0 -30 Td (Dokumen lampiran contoh \\(data uji fiktif\\) untuk keperluan pratinjau PDF.) Tj\n"
+                . "ET";
+            $len = strlen($stream);
+
+            return "%PDF-1.4\n"
+                . "1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n"
+                . "2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n"
+                . "3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>endobj\n"
+                . "4 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n"
+                . "5 0 obj<< /Length {$len} >>\nstream\n{$stream}\nendstream\nendobj\n"
+                . "xref\n0 6\n"
+                . "0000000000 65535 f \n"
+                . "0000000009 00000 n \n"
+                . "0000000058 00000 n \n"
+                . "0000000115 00000 n \n"
+                . "0000000241 00000 n \n"
+                . "0000000309 00000 n \n"
+                . "trailer<< /Size 6 /Root 1 0 R >>\nstartxref\n" . (360 + $len) . "\n%%EOF";
+        };
 
         foreach ($items as $idx => $row) {
             $t0 = Carbon::parse($row['base_time'], 'Asia/Jakarta');
@@ -547,13 +574,14 @@ class DatabaseSeeder extends Seeder
 
             // Tambahkan contoh lampiran PDF untuk 3 permintaan pertama agar siap didemokan
             if ($idx < 3) {
+                $pdfBytes = $buildReadablePdf($row['nomor'], $row['judul'], $row['opd']->nama);
                 $storedName = 'lampiran/contoh-kak-' . strtolower($row['nomor']) . '.pdf';
-                Storage::disk('local')->put($storedName, $samplePdfContent);
+                Storage::disk('local')->put($storedName, $pdfBytes);
                 Lampiran::create([
                     'permintaan_id' => $permintaan->id,
                     'nama_file' => 'KAK_' . $row['nomor'] . '.pdf',
                     'path' => $storedName,
-                    'ukuran' => strlen($samplePdfContent),
+                    'ukuran' => strlen($pdfBytes),
                     'tipe' => 'application/pdf',
                 ]);
             }

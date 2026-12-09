@@ -104,18 +104,32 @@
                 @if($isEdit && $permintaan->lampiran->isNotEmpty())
                     <div class="mb-3">
                         <label class="form-label">Lampiran Tersimpan</label>
-                        <div class="border rounded-2 divide-y">
+                        <div class="border rounded-2">
                             @foreach($permintaan->lampiran as $lamp)
-                                <label class="d-flex justify-content-between align-items-center px-3 py-2 {{ !$loop->last ? 'border-bottom' : '' }}" style="font-size: 0.83rem;">
+                                @php
+                                    $prevUrl = route('permintaan.lampiran.preview', [$permintaan, $lamp]);
+                                @endphp
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 {{ !$loop->last ? 'border-bottom' : '' }}" style="font-size: 0.83rem;">
                                     <span>
                                         {{ $lamp->nama_file }}
                                         <span class="text-muted ms-1">({{ $lamp->ukuran_format }})</span>
                                     </span>
-                                    <span class="form-check m-0">
-                                        <input class="form-check-input" type="checkbox" name="hapus_lampiran[]" value="{{ $lamp->id }}">
-                                        <span class="form-check-label text-danger">Hapus</span>
-                                    </span>
-                                </label>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <button
+                                            type="button"
+                                            class="btn btn-neutral btn-sm js-local-preview"
+                                            data-url="{{ $prevUrl }}"
+                                            data-name="{{ $lamp->nama_file }}"
+                                            data-mime="{{ $lamp->tipe }}"
+                                        >
+                                            Pratinjau
+                                        </button>
+                                        <label class="form-check m-0">
+                                            <input class="form-check-input" type="checkbox" name="hapus_lampiran[]" value="{{ $lamp->id }}">
+                                            <span class="form-check-label text-danger">Hapus</span>
+                                        </label>
+                                    </div>
+                                </div>
                             @endforeach
                         </div>
                     </div>
@@ -143,6 +157,9 @@
                             Pastikan format PDF/JPG/PNG dengan ukuran maksimal 2 MB.
                         @endif
                     </div>
+
+                    <!-- Daftar Pratinjau Berkas Baru yang Dipilih -->
+                    <div id="selectedFilesPreviewList" class="border rounded-2 mt-2 d-none"></div>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
@@ -157,6 +174,24 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Pratinjau Berkas Sebelum / Sesudah Diunggah -->
+<div class="modal fade" id="modalFormPreview" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom py-2 px-3">
+                <span class="fw-semibold text-dark text-truncate" id="formPreviewTitle" style="font-size: 0.9rem;">Pratinjau</span>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-0 bg-light d-flex align-items-center justify-content-center" style="min-height: 72vh;">
+                <div id="formPreviewImgWrap" class="p-3 text-center d-none w-100">
+                    <img id="formPreviewImg" src="" alt="Pratinjau" class="img-fluid rounded border bg-white shadow-sm" style="max-height: 70vh;">
+                </div>
+                <iframe id="formPreviewPdf" src="about:blank" title="Pratinjau PDF" class="w-100 d-none" style="height: 74vh; border: 0;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -165,9 +200,84 @@
         const form = document.getElementById('formPermintaan');
         const fileInput = document.getElementById('lampiran');
         const fileError = document.getElementById('lampiranErrorMsg');
+        const previewList = document.getElementById('selectedFilesPreviewList');
         const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
         const allowedExt = ['pdf', 'jpg', 'jpeg', 'png'];
         const maxBytes = 2 * 1024 * 1024;
+        let objectUrls = [];
+
+        const modalEl = document.getElementById('modalFormPreview');
+        const bsModal = new bootstrap.Modal(modalEl);
+        const titleEl = document.getElementById('formPreviewTitle');
+        const imgWrap = document.getElementById('formPreviewImgWrap');
+        const imgEl = document.getElementById('formPreviewImg');
+        const pdfEl = document.getElementById('formPreviewPdf');
+
+        function openPreviewModal(url, name, mime) {
+            titleEl.textContent = name;
+            if ((mime || '').toLowerCase().startsWith('image/')) {
+                pdfEl.classList.add('d-none');
+                pdfEl.src = 'about:blank';
+                imgEl.src = url;
+                imgWrap.classList.remove('d-none');
+            } else {
+                imgWrap.classList.add('d-none');
+                imgEl.src = '';
+                pdfEl.src = url;
+                pdfEl.classList.remove('d-none');
+            }
+            bsModal.show();
+        }
+
+        document.querySelectorAll('.js-local-preview').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                openPreviewModal(this.dataset.url, this.dataset.name, this.dataset.mime);
+            });
+        });
+
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            pdfEl.src = 'about:blank';
+            imgEl.src = '';
+        });
+
+        function renderSelectedFiles() {
+            objectUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+            objectUrls = [];
+            previewList.innerHTML = '';
+
+            if (!fileInput.files || fileInput.files.length === 0 || !fileInput.checkValidity()) {
+                previewList.classList.add('d-none');
+                return;
+            }
+
+            Array.from(fileInput.files).forEach(function (f, idx) {
+                const url = URL.createObjectURL(f);
+                objectUrls.push(url);
+                const sizeKb = (f.size / 1024).toFixed(1) + ' KB';
+
+                const row = document.createElement('div');
+                row.className = 'd-flex justify-content-between align-items-center px-3 py-2' + (idx < fileInput.files.length - 1 ? ' border-bottom' : '');
+                row.style.fontSize = '0.82rem';
+
+                const left = document.createElement('span');
+                left.className = 'text-truncate pe-2';
+                left.textContent = f.name + ' (' + sizeKb + ')';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-neutral btn-sm flex-shrink-0';
+                btn.textContent = 'Pratinjau';
+                btn.addEventListener('click', function () {
+                    openPreviewModal(url, f.name, f.type || (f.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png'));
+                });
+
+                row.appendChild(left);
+                row.appendChild(btn);
+                previewList.appendChild(row);
+            });
+
+            previewList.classList.remove('d-none');
+        }
 
         function validateFiles() {
             fileInput.setCustomValidity('');
@@ -198,10 +308,11 @@
         }
 
         fileInput.addEventListener('change', function () {
-            validateFiles();
-            if (form.classList.contains('was-validated')) {
-                fileInput.classList.toggle('is-invalid', !fileInput.checkValidity());
+            const ok = validateFiles();
+            if (form.classList.contains('was-validated') || !ok) {
+                fileInput.classList.toggle('is-invalid', !ok);
             }
+            renderSelectedFiles();
         });
 
         form.addEventListener('submit', function (event) {

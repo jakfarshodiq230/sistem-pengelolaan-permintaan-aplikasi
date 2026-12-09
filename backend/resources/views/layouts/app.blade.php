@@ -465,25 +465,25 @@
             color: #ffffff;
         }
 
-        /* Timeline */
+        /* Timeline Berwarna Sesuai Status */
         .history-list {
             position: relative;
-            padding-left: 1.5rem;
+            padding-left: 1.65rem;
         }
 
         .history-list::before {
             content: '';
             position: absolute;
-            left: 0.35rem;
-            top: 0.45rem;
-            bottom: 0.45rem;
-            width: 1px;
-            background: var(--border-subtle);
+            left: 0.42rem;
+            top: 0.5rem;
+            bottom: 0.5rem;
+            width: 2px;
+            background: #e4e4e7;
         }
 
         .history-item {
             position: relative;
-            padding-bottom: 1.25rem;
+            padding-bottom: 1.35rem;
         }
 
         .history-item:last-child {
@@ -492,19 +492,40 @@
 
         .history-marker {
             position: absolute;
-            left: -1.36rem;
-            top: 0.38rem;
-            width: 9px;
-            height: 9px;
+            left: -1.52rem;
+            top: 0.32rem;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
-            background: #ffffff;
-            border: 2px solid #52525b;
+            background: #71717a;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 2px #d4d4d8;
         }
 
-        .history-item:last-child .history-marker {
-            background: var(--accent-ink);
-            border-color: var(--accent-ink);
+        .marker-diajukan { background: #64748b; box-shadow: 0 0 0 3px #e2e8f0; }
+        .marker-diverifikasi { background: #0284c7; box-shadow: 0 0 0 3px #bae6fd; }
+        .marker-ditolak { background: #dc2626; box-shadow: 0 0 0 3px #fecaca; }
+        .marker-disetujui { background: #4f46e5; box-shadow: 0 0 0 3px #c7d2fe; }
+        .marker-dikerjakan { background: #d97706; box-shadow: 0 0 0 3px #fde68a; }
+        .marker-selesai { background: #059669; box-shadow: 0 0 0 3px #a7f3d0; }
+
+        .history-note {
+            margin-top: 0.45rem;
+            padding: 0.55rem 0.78rem;
+            border-radius: 7px;
+            font-size: 0.83rem;
+            border: 1px solid #e4e4e7;
+            border-left-width: 3px;
+            background: #fafafa;
+            color: #27272a;
         }
+
+        .note-diajukan { border-left-color: #64748b; background: #f8fafc; }
+        .note-diverifikasi { border-left-color: #0284c7; background: #f0f9ff; }
+        .note-ditolak { border-left-color: #dc2626; background: #fef2f2; }
+        .note-disetujui { border-left-color: #4f46e5; background: #eef2ff; }
+        .note-dikerjakan { border-left-color: #d97706; background: #fffbeb; }
+        .note-selesai { border-left-color: #059669; background: #ecfdf5; }
 
         .mono-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

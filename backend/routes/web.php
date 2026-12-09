@@ -57,7 +57,11 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('permintaan')
         ->name('permintaan.progres');
 
-    // Unduh Lampiran Terproteksi Policy (tidak di folder public)
+    // Pratinjau (Inline PDF/Gambar) & Unduh Lampiran Terproteksi Policy (tidak di folder public)
+    Route::get('/permintaan/{permintaan}/lampiran/{lampiran}/preview', [PermintaanController::class, 'previewLampiran'])
+        ->whereNumber('permintaan')
+        ->whereNumber('lampiran')
+        ->name('permintaan.lampiran.preview');
     Route::get('/permintaan/{permintaan}/lampiran/{lampiran}', [PermintaanController::class, 'downloadLampiran'])
         ->whereNumber('permintaan')
         ->whereNumber('lampiran')

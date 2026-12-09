@@ -11,7 +11,12 @@ import {
 } from 'react-native';
 import { PrioritasBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
-import { JENIS_LABELS, PermintaanDetail, PermintaanStatus } from '../models/types';
+import {
+  JENIS_LABELS,
+  PermintaanDetail,
+  PermintaanStatus,
+  STATUS_THEMES,
+} from '../models/types';
 import { apiService } from '../services/apiService';
 
 interface Props {
@@ -274,19 +279,61 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
 
             {detail.riwayat_status?.map((rw, index) => {
               const isProgres = rw.status_dari === rw.status_ke;
+              const keTheme = STATUS_THEMES[rw.status_ke] || STATUS_THEMES.diajukan;
+              const dariTheme = rw.status_dari ? STATUS_THEMES[rw.status_dari] : null;
               return (
                 <View key={rw.id} style={styles.timelineRow}>
                   <View style={styles.timelineLeft}>
-                    <View style={styles.dot} />
+                    <View
+                      style={[
+                        styles.dot,
+                        { backgroundColor: keTheme.text, borderColor: keTheme.border },
+                      ]}
+                    />
                     {index < detail.riwayat_status.length - 1 && <View style={styles.line} />}
                   </View>
                   <View style={styles.timelineContent}>
                     <View style={styles.timelineHeader}>
-                      <Text style={styles.timelineTransition}>
-                        {isProgres
-                          ? `Catatan Progres (${rw.status_ke_label})`
-                          : `${rw.status_dari_label} → ${rw.status_ke_label}`}
-                      </Text>
+                      {isProgres ? (
+                        <View
+                          style={[
+                            styles.miniStatusPill,
+                            { backgroundColor: keTheme.bg, borderColor: keTheme.border },
+                          ]}
+                        >
+                          <Text style={[styles.miniStatusText, { color: keTheme.text }]}>
+                            Catatan Progres · {rw.status_ke_label}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={styles.transitionBadgesWrap}>
+                          {dariTheme ? (
+                            <View
+                              style={[
+                                styles.miniStatusPill,
+                                { backgroundColor: dariTheme.bg, borderColor: dariTheme.border },
+                              ]}
+                            >
+                              <Text style={[styles.miniStatusText, { color: dariTheme.text }]}>
+                                {rw.status_dari_label}
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text style={styles.initialTag}>Pengajuan Awal</Text>
+                          )}
+                          <Text style={styles.arrowSep}>→</Text>
+                          <View
+                            style={[
+                              styles.miniStatusPill,
+                              { backgroundColor: keTheme.bg, borderColor: keTheme.border },
+                            ]}
+                          >
+                            <Text style={[styles.miniStatusText, { color: keTheme.text }]}>
+                              {rw.status_ke_label}
+                            </Text>
+                          </View>
+                        </View>
+                      )}
                       <Text style={styles.timelineTime}>
                         {rw.waktu_format || rw.waktu.slice(0, 16).replace('T', ' ')}
                       </Text>
@@ -296,7 +343,16 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
                       {rw.peran_pelaku ? `(${rw.peran_pelaku})` : ''}
                     </Text>
                     {rw.catatan ? (
-                      <View style={styles.catatanBox}>
+                      <View
+                        style={[
+                          styles.catatanBox,
+                          {
+                            backgroundColor: keTheme.bg,
+                            borderColor: keTheme.border,
+                            borderLeftColor: keTheme.text,
+                          },
+                        ]}
+                      >
                         <Text style={styles.catatanText}>{rw.catatan}</Text>
                       </View>
                     ) : null}
@@ -544,16 +600,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dot: {
-    width: 11,
-    height: 11,
+    width: 12,
+    height: 12,
     borderRadius: 6,
     backgroundColor: '#0d9488',
+    borderWidth: 2,
+    borderColor: '#99f6e4',
     marginTop: 4,
   },
   line: {
     flex: 1,
     width: 2,
-    backgroundColor: '#cbd5e1',
+    backgroundColor: '#e2e8f0',
     marginVertical: 2,
   },
   timelineContent: {
@@ -563,8 +621,39 @@ const styles = StyleSheet.create({
   timelineHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  transitionBadgesWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flexWrap: 'wrap',
     gap: 4,
+  },
+  miniStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  miniStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  initialTag: {
+    fontSize: 11,
+    color: '#475569',
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    fontWeight: '600',
+  },
+  arrowSep: {
+    fontSize: 12,
+    color: '#94a3b8',
+    marginHorizontal: 2,
   },
   timelineTransition: {
     fontSize: 13,
@@ -578,12 +667,13 @@ const styles = StyleSheet.create({
   timelineActor: {
     fontSize: 12,
     color: '#475569',
-    marginTop: 2,
+    marginTop: 4,
   },
   catatanBox: {
     marginTop: 6,
     backgroundColor: '#f8fafc',
     borderWidth: 1,
+    borderLeftWidth: 3,
     borderColor: '#e2e8f0',
     borderRadius: 8,
     padding: 9,

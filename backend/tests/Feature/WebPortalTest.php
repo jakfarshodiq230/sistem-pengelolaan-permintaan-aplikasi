@@ -98,10 +98,16 @@ class WebPortalTest extends TestCase
         $response->assertRedirect(route('permintaan.show', $created));
         $this->assertCount(1, $created->lampiran);
 
-        // Operator dari OPD lain (Kecamatan B) dilarang melihat detail & mengunduh lampiran (403)
+        // Pemohon asli dapat membuka pratinjau inline PDF (200)
+        $this->get(route('permintaan.lampiran.preview', [$created, $created->lampiran->first()]))
+            ->assertStatus(200)
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        // Operator dari OPD lain (Kecamatan B) dilarang melihat detail, pratinjau, & mengunduh lampiran (403)
         $opKec = User::where('username', 'operator.kecamatan')->firstOrFail();
         $this->actingAs($opKec);
         $this->get(route('permintaan.show', $created))->assertStatus(403);
+        $this->get(route('permintaan.lampiran.preview', [$created, $created->lampiran->first()]))->assertStatus(403);
         $this->get(route('permintaan.lampiran', [$created, $created->lampiran->first()]))->assertStatus(403);
     }
 }

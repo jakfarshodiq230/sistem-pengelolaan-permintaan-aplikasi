@@ -31,6 +31,7 @@
 
 <div class="row g-4">
     <div class="col-12 col-lg-8">
+        <!-- Informasi Utama Permintaan -->
         <div class="panel p-3 p-md-4 mb-3">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <span class="mono-code">{{ $permintaan->nomor }}</span>
@@ -90,6 +91,7 @@
             @endif
         </div>
 
+        <!-- Lampiran dengan Fitur Preview PDF & Gambar -->
         <div class="panel p-3 p-md-4 mb-3">
             <h2 class="h6 fw-semibold mb-3">Lampiran ({{ $permintaan->lampiran->count() }})</h2>
             @if($permintaan->lampiran->isEmpty())
@@ -97,46 +99,103 @@
             @else
                 <div class="border rounded-2">
                     @foreach($permintaan->lampiran as $lamp)
+                        @php
+                            $isPdf = str_contains(strtolower($lamp->tipe), 'pdf');
+                            $isImg = str_starts_with(strtolower($lamp->tipe), 'image/');
+                            $previewUrl = route('permintaan.lampiran.preview', [$permintaan, $lamp]);
+                            $downloadUrl = route('permintaan.lampiran', [$permintaan, $lamp]);
+                        @endphp
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 {{ !$loop->last ? 'border-bottom' : '' }}">
-                            <div style="font-size: 0.84rem;">
-                                <span class="fw-medium text-dark">{{ $lamp->nama_file }}</span>
-                                <span class="text-muted ms-1" style="font-size: 0.76rem;">{{ $lamp->ukuran_format }}</span>
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                @if($isImg)
+                                    <button
+                                        type="button"
+                                        class="p-0 border rounded-2 overflow-hidden bg-light flex-shrink-0 js-btn-preview"
+                                        style="width: 42px; height: 42px; cursor: pointer;"
+                                        data-preview-url="{{ $previewUrl }}"
+                                        data-download-url="{{ $downloadUrl }}"
+                                        data-filename="{{ $lamp->nama_file }}"
+                                        data-mime="{{ $lamp->tipe }}"
+                                        title="Klik untuk pratinjau gambar"
+                                    >
+                                        <img src="{{ $previewUrl }}" alt="{{ $lamp->nama_file }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </button>
+                                @else
+                                    <span
+                                        class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0"
+                                        style="width: 42px; height: 42px; background: {{ $isPdf ? '#fef2f2' : '#f4f4f5' }}; color: {{ $isPdf ? '#dc2626' : '#52525b' }}; font-size: 1.15rem;"
+                                    >
+                                        <i class="bi {{ $isPdf ? 'bi-file-earmark-pdf' : 'bi-file-earmark' }}"></i>
+                                    </span>
+                                @endif
+
+                                <div class="text-truncate" style="font-size: 0.84rem;">
+                                    <div class="fw-medium text-dark text-truncate">{{ $lamp->nama_file }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                        {{ $isPdf ? 'Dokumen PDF' : ($isImg ? 'Gambar' : $lamp->tipe) }} · {{ $lamp->ukuran_format }}
+                                    </div>
+                                </div>
                             </div>
-                            <a href="{{ route('permintaan.lampiran', [$permintaan, $lamp]) }}" class="btn btn-neutral btn-sm">
-                                Unduh
-                            </a>
+
+                            <div class="d-flex align-items-center gap-2">
+                                @if($isPdf || $isImg)
+                                    <button
+                                        type="button"
+                                        class="btn btn-neutral btn-sm js-btn-preview"
+                                        data-preview-url="{{ $previewUrl }}"
+                                        data-download-url="{{ $downloadUrl }}"
+                                        data-filename="{{ $lamp->nama_file }}"
+                                        data-mime="{{ $lamp->tipe }}"
+                                    >
+                                        <i class="bi bi-eye me-1"></i>Pratinjau
+                                    </button>
+                                @endif
+                                <a href="{{ $downloadUrl }}" class="btn btn-neutral btn-sm">
+                                    <i class="bi bi-download me-1"></i>Unduh
+                                </a>
+                            </div>
                         </div>
                     @endforeach
                 </div>
             @endif
         </div>
 
+        <!-- Riwayat Status Berwarna -->
         <div class="panel p-3 p-md-4">
             <h2 class="h6 fw-semibold mb-3">Riwayat Status</h2>
             <div class="history-list" id="timelineContainer">
                 @foreach($permintaan->riwayatStatus as $riwayat)
+                    @php
+                        $stKe = $riwayat->status_ke;
+                        $stDari = $riwayat->status_dari;
+                    @endphp
                     <div class="history-item">
-                        <div class="history-marker"></div>
-                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
-                            <div style="font-size: 0.84rem;">
-                                @if($riwayat->status_dari === $riwayat->status_ke)
-                                    <span class="fw-semibold text-dark">Catatan progres</span>
-                                    <span class="text-muted">({{ $riwayat->status_ke_label }})</span>
+                        <div class="history-marker marker-{{ $stKe }}"></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                @if($stDari === $stKe)
+                                    <span class="tonal-badge st-dikerjakan">Catatan Progres · {{ $riwayat->status_ke_label }}</span>
                                 @else
-                                    <span class="text-muted">{{ $riwayat->status_dari_label }}</span>
-                                    <span class="mx-1 text-muted">→</span>
-                                    <span class="fw-semibold text-dark">{{ $riwayat->status_ke_label }}</span>
+                                    @if($stDari)
+                                        <span class="tonal-badge st-{{ $stDari }}">{{ $riwayat->status_dari_label }}</span>
+                                    @else
+                                        <span class="mono-code" style="font-size: 0.72rem;">Pengajuan Awal</span>
+                                    @endif
+                                    <span class="text-muted mx-1" style="font-size: 0.8rem;">→</span>
+                                    <span class="tonal-badge st-{{ $stKe }}">{{ $riwayat->status_ke_label }}</span>
                                 @endif
                             </div>
                             <span class="text-muted" style="font-size: 0.75rem;">
                                 {{ $riwayat->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
                             </span>
                         </div>
+
                         <div class="text-muted" style="font-size: 0.77rem;">
-                            {{ $riwayat->user?->nama ?? '-' }}@if($riwayat->user) · {{ $riwayat->user->peran_label }}@endif
+                            Oleh <span class="text-dark fw-medium">{{ $riwayat->user?->nama ?? '-' }}</span>@if($riwayat->user) · {{ $riwayat->user->peran_label }}@endif
                         </div>
+
                         @if($riwayat->catatan)
-                            <div class="mt-2 px-3 py-2 rounded-2 bg-light border text-dark" style="font-size: 0.83rem;">
+                            <div class="history-note note-{{ $stKe }}">
                                 {{ $riwayat->catatan }}
                             </div>
                         @endif
@@ -146,6 +205,7 @@
         </div>
     </div>
 
+    <!-- Panel Kanan: Tindak Lanjut Sesuai Peran -->
     <div class="col-12 col-lg-4">
         <div class="panel p-3 p-md-4 sticky-lg-top" style="top: 4.5rem;">
             <h2 class="h6 fw-semibold mb-3">Tindak Lanjut</h2>
@@ -265,6 +325,37 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Pratinjau Lampiran (PDF & Gambar) -->
+<div class="modal fade" id="modalPreviewLampiran" tabindex="-1" aria-labelledby="previewModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom py-2 px-3 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2 text-truncate pe-2">
+                    <i class="bi bi-eye text-muted"></i>
+                    <span class="fw-semibold text-dark text-truncate" id="previewModalTitle" style="font-size: 0.9rem;">Pratinjau Lampiran</span>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <a href="#" target="_blank" rel="noopener" id="previewOpenNewTab" class="btn btn-neutral btn-sm">
+                        Buka Tab Baru
+                    </a>
+                    <a href="#" id="previewDownloadBtn" class="btn btn-primary btn-sm">
+                        Unduh
+                    </a>
+                    <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+            </div>
+            <div class="modal-body p-0 bg-light d-flex align-items-center justify-content-center" style="min-height: 74vh;">
+                <!-- Container Gambar -->
+                <div id="previewImageWrap" class="p-3 text-center d-none w-100">
+                    <img id="previewImageEl" src="" alt="Pratinjau Gambar" class="img-fluid rounded border bg-white shadow-sm" style="max-height: 72vh; object-fit: contain;">
+                </div>
+                <!-- Container PDF -->
+                <iframe id="previewPdfFrame" src="about:blank" title="Pratinjau PDF" class="w-100 d-none" style="height: 76vh; border: 0;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -278,6 +369,53 @@
             .replace(/'/g, '&#039;');
     }
 
+    // 1. Pratinjau Lampiran PDF & Gambar di dalam Modal
+    (function () {
+        const modalEl = document.getElementById('modalPreviewLampiran');
+        if (!modalEl) return;
+
+        const bsModal = new bootstrap.Modal(modalEl);
+        const titleEl = document.getElementById('previewModalTitle');
+        const openTabBtn = document.getElementById('previewOpenNewTab');
+        const downloadBtn = document.getElementById('previewDownloadBtn');
+        const imgWrap = document.getElementById('previewImageWrap');
+        const imgEl = document.getElementById('previewImageEl');
+        const pdfFrame = document.getElementById('previewPdfFrame');
+
+        document.querySelectorAll('.js-btn-preview').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const previewUrl = this.dataset.previewUrl;
+                const downloadUrl = this.dataset.downloadUrl;
+                const filename = this.dataset.filename || 'Lampiran';
+                const mime = (this.dataset.mime || '').toLowerCase();
+
+                titleEl.textContent = filename;
+                openTabBtn.href = previewUrl;
+                downloadBtn.href = downloadUrl;
+
+                if (mime.startsWith('image/')) {
+                    pdfFrame.classList.add('d-none');
+                    pdfFrame.src = 'about:blank';
+                    imgEl.src = previewUrl;
+                    imgWrap.classList.remove('d-none');
+                } else {
+                    imgWrap.classList.add('d-none');
+                    imgEl.src = '';
+                    pdfFrame.src = previewUrl;
+                    pdfFrame.classList.remove('d-none');
+                }
+
+                bsModal.show();
+            });
+        });
+
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            pdfFrame.src = 'about:blank';
+            imgEl.src = '';
+        });
+    })();
+
+    // 2. Fetch API untuk Catatan Progres (langsung tampil berwarna tanpa reload)
     const formProgres = document.getElementById('formProgresAjax');
     if (formProgres) {
         formProgres.addEventListener('submit', async function (e) {
@@ -310,16 +448,17 @@
                 const timeline = document.getElementById('timelineContainer');
                 timeline.insertAdjacentHTML('beforeend', `
                     <div class="history-item">
-                        <div class="history-marker"></div>
-                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
-                            <div style="font-size: 0.84rem;">
-                                <span class="fw-semibold text-dark">Catatan progres</span>
-                                <span class="text-muted">(Dikerjakan)</span>
+                        <div class="history-marker marker-dikerjakan"></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <div>
+                                <span class="tonal-badge st-dikerjakan">Catatan Progres · Dikerjakan</span>
                             </div>
                             <span class="text-muted" style="font-size: 0.75rem;">${escapeHtml(json.data.waktu)}</span>
                         </div>
-                        <div class="text-muted" style="font-size: 0.77rem;">${escapeHtml(json.data.oleh)} · Developer</div>
-                        <div class="mt-2 px-3 py-2 rounded-2 bg-light border text-dark" style="font-size: 0.83rem;">${escapeHtml(json.data.catatan)}</div>
+                        <div class="text-muted" style="font-size: 0.77rem;">
+                            Oleh <span class="text-dark fw-medium">${escapeHtml(json.data.oleh)}</span> · Developer
+                        </div>
+                        <div class="history-note note-dikerjakan">${escapeHtml(json.data.catatan)}</div>
                     </div>
                 `);
                 input.value = '';
@@ -335,6 +474,7 @@
         });
     }
 
+    // 3. Fetch API untuk Perubahan Status
     document.querySelectorAll('.js-ajax-status-form').forEach(function (formEl) {
         formEl.addEventListener('submit', async function (e) {
             e.preventDefault();
