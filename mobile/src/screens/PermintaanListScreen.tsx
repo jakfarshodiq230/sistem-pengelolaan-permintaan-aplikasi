@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -140,6 +141,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
       {/* Bar Pencarian & Tombol Ajukan */}
       <View style={styles.topControls}>
         <View style={styles.searchBox}>
+          <Ionicons name="search-outline" size={16} color="#71717a" style={{ marginRight: 6 }} />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}

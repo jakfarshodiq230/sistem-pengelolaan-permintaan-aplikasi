@@ -1,7 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,10 +12,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AttachmentPreviewModal } from '../components/AttachmentPreviewModal';
 import { PrioritasBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import {
   JENIS_LABELS,
+  LampiranItem,
   PermintaanDetail,
   PermintaanStatus,
   STATUS_THEMES,
@@ -38,12 +43,13 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
   onBack,
   onUpdated,
 }) => {
-  const { user } = useAuth();
+  const { user, apiBaseUrl } = useAuth();
   const [detail, setDetail] = useState<PermintaanDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [previewLampiran, setPreviewLampiran] = useState<LampiranItem | null>(null);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -246,14 +252,27 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
             ) : null}
           </View>
 
-          {/* Lampiran */}
-          {detail.lampiran && detail.lampiran.length > 0 && (
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>
-                Lampiran Pendukung ({detail.lampiran.length})
+          {/* Lampiran dengan Pratinjau PDF & Gambar */}
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>
+              Lampiran Pendukung ({detail.lampiran?.length || 0})
+            </Text>
+            {!detail.lampiran || detail.lampiran.length === 0 ? (
+              <Text style={styles.emptyLampiranText}>
+                Tidak ada berkas lampiran pada permintaan ini.
               </Text>
-              {detail.lampiran.map((lamp, idx) => {
+            ) : (
+              detail.lampiran.map((lamp, idx) => {
                 const isPdf = lamp.tipe.toLowerCase().includes('pdf');
+                const isImg = lamp.tipe.toLowerCase().startsWith('image/');
+                const thumbUrl =
+                  isImg && lamp.preview_path ? `${apiBaseUrl}${lamp.preview_path}` : null;
+                const dlUrl = lamp.preview_path
+                  ? `${apiBaseUrl}${lamp.preview_path}${
+                      lamp.preview_path.includes('?') ? '&' : '?'
+                    }download=1`
+                  : '';
+
                 return (
                   <View
                     key={lamp.id}
@@ -262,31 +281,64 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
                       idx === detail.lampiran.length - 1 && { borderBottomWidth: 0 },
                     ]}
                   >
-                    <View
-                      style={[
-                        styles.fileTag,
-                        { backgroundColor: isPdf ? '#fef2f2' : '#eff6ff' },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 10.5,
-                          fontWeight: '700',
-                          color: isPdf ? '#dc2626' : '#1d4ed8',
-                        }}
+                    {thumbUrl ? (
+                      <TouchableOpacity onPress={() => setPreviewLampiran(lamp)}>
+                        <Image
+                          source={{ uri: thumbUrl }}
+                          style={styles.thumbImg}
+                          resizeMode="cover"
+                        />
+                      </TouchableOpacity>
+                    ) : (
+                      <View
+                        style={[
+                          styles.fileTag,
+                          { backgroundColor: isPdf ? '#fef2f2' : '#f4f4f5' },
+                        ]}
                       >
-                        {isPdf ? 'PDF' : 'IMG'}
+                        <Ionicons
+                          name={isPdf ? 'document-text-outline' : 'document-outline'}
+                          size={19}
+                          color={isPdf ? '#dc2626' : '#52525b'}
+                        />
+                      </View>
+                    )}
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.lampiranName} numberOfLines={1}>
+                        {lamp.nama_file}
+                      </Text>
+                      <Text style={styles.lampiranMeta}>
+                        {isPdf ? 'Dokumen PDF' : isImg ? 'Gambar' : lamp.tipe} ·{' '}
+                        {lamp.ukuran_format}
                       </Text>
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.lampiranName}>{lamp.nama_file}</Text>
-                      <Text style={styles.lampiranMeta}>{lamp.ukuran_format}</Text>
+
+                    <View style={styles.lampiranActions}>
+                      {(isPdf || isImg) && lamp.preview_path ? (
+                        <TouchableOpacity
+                          style={styles.previewBtn}
+                          onPress={() => setPreviewLampiran(lamp)}
+                        >
+                          <Ionicons name="eye-outline" size={14} color="#18181b" />
+                          <Text style={styles.previewBtnText}>Lihat</Text>
+                        </TouchableOpacity>
+                      ) : null}
+
+                      {dlUrl ? (
+                        <TouchableOpacity
+                          style={styles.dlIconBtn}
+                          onPress={() => Linking.openURL(dlUrl).catch(() => {})}
+                        >
+                          <Ionicons name="download-outline" size={16} color="#52525b" />
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
                   </View>
                 );
-              })}
-            </View>
-          )}
+              })
+            )}
+          </View>
 
           {/* Tindakan Cepat Sesuai Peran */}
           {((user?.peran === 'admin' && detail.status === 'diajukan') ||
@@ -465,6 +517,13 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
           </View>
         </ScrollView>
       )}
+
+      <AttachmentPreviewModal
+        visible={previewLampiran !== null}
+        lampiran={previewLampiran}
+        apiBaseUrl={apiBaseUrl}
+        onClose={() => setPreviewLampiran(null)}
+      />
     </View>
   );
 };
@@ -711,18 +770,61 @@ const styles = StyleSheet.create({
     color: '#064e3b',
     lineHeight: 18,
   },
+  emptyLampiranText: {
+    fontSize: 12.5,
+    color: '#71717a',
+  },
   lampiranRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#f4f4f5',
   },
+  thumbImg: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e4e4e7',
+    backgroundColor: '#f4f4f5',
+  },
   fileTag: {
-    width: 38,
-    height: 34,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lampiranActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  previewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#f4f4f5',
+    borderWidth: 1,
+    borderColor: '#d4d4d8',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 7,
+  },
+  previewBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#18181b',
+  },
+  dlIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#e4e4e7',
+    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
   },

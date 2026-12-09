@@ -66,6 +66,8 @@ export interface LampiranItem {
   ukuran: number;
   ukuran_format: string;
   tipe: string;
+  preview_path?: string;
+  viewer_path?: string;
 }
 
 export interface PermintaanDetail extends PermintaanItem {

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
@@ -46,9 +47,13 @@ const MainShell: React.FC = () => {
     return <LoginScreen />;
   }
 
+  const isDashActive = activeTab === 'dashboard' && selectedId === null;
+  const isListActive = activeTab === 'list' || selectedId !== null;
+  const isProfileActive = activeTab === 'profile' && selectedId === null;
+
   return (
     <View style={styles.shell}>
-      {/* Topbar Minimalis Seragam dengan Web */}
+      {/* Topbar Minimalis */}
       <View style={styles.topbar}>
         <Image
           source={require('./assets/logo-mark.png')}
@@ -71,6 +76,7 @@ const MainShell: React.FC = () => {
             setActiveTab('profile');
           }}
         >
+          <Ionicons name="person-circle-outline" size={15} color="#27272a" />
           <Text style={styles.profilePillText} numberOfLines={1}>
             {user?.username}
           </Text>
@@ -108,73 +114,64 @@ const MainShell: React.FC = () => {
         )}
       </View>
 
-      {/* Navigasi Bawah 3 Tab yang Mudah Dijangkau */}
+      {/* Navigasi Bawah Modern dengan Ikon Outline/Filled & Pill Aktif */}
       <View style={styles.bottomBar}>
         <TouchableOpacity
           style={styles.tabItem}
+          activeOpacity={0.75}
           onPress={() => {
             setSelectedId(null);
             setActiveTab('dashboard');
           }}
         >
-          <View
-            style={[
-              styles.tabIndicator,
-              activeTab === 'dashboard' && selectedId === null && styles.tabIndicatorActive,
-            ]}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'dashboard' && selectedId === null && styles.tabLabelActive,
-            ]}
-          >
+          <View style={[styles.iconPill, isDashActive && styles.iconPillActive]}>
+            <Ionicons
+              name={isDashActive ? 'grid' : 'grid-outline'}
+              size={20}
+              color={isDashActive ? '#18181b' : '#71717a'}
+            />
+          </View>
+          <Text style={[styles.tabLabel, isDashActive && styles.tabLabelActive]}>
             Ringkasan
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.tabItem}
+          activeOpacity={0.75}
           onPress={() => {
             setSelectedId(null);
             setActiveTab('list');
           }}
         >
-          <View
-            style={[
-              styles.tabIndicator,
-              (activeTab === 'list' || selectedId !== null) && styles.tabIndicatorActive,
-            ]}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              (activeTab === 'list' || selectedId !== null) && styles.tabLabelActive,
-            ]}
-          >
+          <View style={[styles.iconPill, isListActive && styles.iconPillActive]}>
+            <Ionicons
+              name={isListActive ? 'documents' : 'documents-outline'}
+              size={20}
+              color={isListActive ? '#18181b' : '#71717a'}
+            />
+          </View>
+          <Text style={[styles.tabLabel, isListActive && styles.tabLabelActive]}>
             Permintaan
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.tabItem}
+          activeOpacity={0.75}
           onPress={() => {
             setSelectedId(null);
             setActiveTab('profile');
           }}
         >
-          <View
-            style={[
-              styles.tabIndicator,
-              activeTab === 'profile' && selectedId === null && styles.tabIndicatorActive,
-            ]}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'profile' && selectedId === null && styles.tabLabelActive,
-            ]}
-          >
+          <View style={[styles.iconPill, isProfileActive && styles.iconPillActive]}>
+            <Ionicons
+              name={isProfileActive ? 'settings' : 'settings-outline'}
+              size={20}
+              color={isProfileActive ? '#18181b' : '#71717a'}
+            />
+          </View>
+          <Text style={[styles.tabLabel, isProfileActive && styles.tabLabelActive]}>
             Akun & Server
           </Text>
         </TouchableOpacity>
@@ -210,7 +207,7 @@ const styles = StyleSheet.create({
   topbar: {
     backgroundColor: '#ffffff',
     paddingTop: Platform.OS === 'android' ? 38 : 48,
-    paddingBottom: 12,
+    paddingBottom: 11,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#e4e4e7',
@@ -233,13 +230,16 @@ const styles = StyleSheet.create({
     color: '#71717a',
   },
   profilePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#f4f4f5',
     borderWidth: 1,
     borderColor: '#e4e4e7',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    maxWidth: 120,
+    maxWidth: 135,
   },
   profilePillText: {
     fontSize: 11.5,
@@ -251,27 +251,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopWidth: 1,
     borderTopColor: '#e4e4e7',
-    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
-    paddingTop: 6,
+    paddingBottom: Platform.OS === 'ios' ? 22 : 10,
+    paddingTop: 8,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
   },
-  tabIndicator: {
-    width: 24,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: 'transparent',
-    marginBottom: 5,
+  iconPill: {
+    width: 54,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 3,
   },
-  tabIndicatorActive: {
-    backgroundColor: '#18181b',
+  iconPillActive: {
+    backgroundColor: '#f4f4f5',
   },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '500',
     color: '#71717a',
   },
