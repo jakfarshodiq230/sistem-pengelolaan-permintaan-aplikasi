@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiSettingsModal } from '../components/ApiSettingsModal';
 import { useAuth } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
@@ -24,6 +25,7 @@ const QUICK_ACCOUNTS = [
 ];
 
 export const LoginScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const { login, apiBaseUrl } = useAuth();
   const { showToast } = useFeedback();
   const [username, setUsername] = useState('');
@@ -69,9 +71,19 @@ export const LoginScreen: React.FC = () => {
   return (
     <KeyboardAvoidingView
       style={styles.outer}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: Math.max(insets.bottom, 16) + 24,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.card}>
           {/* Brand Lockup Resmi Diskominfo */}
           <View style={styles.brandSection}>

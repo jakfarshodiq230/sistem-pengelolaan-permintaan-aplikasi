@@ -19,6 +19,7 @@
     "android": {
       "package": "id.go.lampungutara.diskominfo.permintaan",
       "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"

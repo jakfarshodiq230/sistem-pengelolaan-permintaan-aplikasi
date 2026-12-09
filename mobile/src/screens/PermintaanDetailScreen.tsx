@@ -3,7 +3,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Linking,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -208,9 +210,14 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={{ flex: 1 }}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 92 : 84}
+        >
         <ScrollView
           contentContainerStyle={styles.scrollBody}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -584,7 +591,7 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
         {refreshing && (
           <AnimatedLogoLoader overlay message="Menyegarkan detail permintaan..." />
         )}
-        </View>
+        </KeyboardAvoidingView>
       )}
 
       <AttachmentPreviewModal

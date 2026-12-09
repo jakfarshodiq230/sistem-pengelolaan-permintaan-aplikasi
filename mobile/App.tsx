@@ -10,6 +10,10 @@ import {
   View,
 } from 'react-native';
 import { AnimatedLogoLoader } from './src/components/AnimatedLogoLoader';
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { FeedbackProvider } from './src/context/FeedbackContext';
 import { PermintaanStatus } from './src/models/types';
@@ -23,6 +27,7 @@ import { ProfileServerScreen } from './src/screens/ProfileServerScreen';
 type ActiveTab = 'dashboard' | 'list' | 'profile';
 
 const MainShell: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const { user, token, isBootstrapping } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [listFilter, setListFilter] = useState<PermintaanStatus | ''>('');
@@ -52,8 +57,13 @@ const MainShell: React.FC = () => {
 
   return (
     <View style={styles.shell}>
-      {/* Topbar Minimalis */}
-      <View style={styles.topbar}>
+      {/* Topbar Minimalis (aman dari status bar / notch) */}
+      <View
+        style={[
+          styles.topbar,
+          { paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 24 : 44) + 8 },
+        ]}
+      >
         <Image
           source={require('./assets/logo-mark.png')}
           style={styles.brandIcon}
@@ -113,8 +123,13 @@ const MainShell: React.FC = () => {
         )}
       </View>
 
-      {/* Navigasi Bawah Modern dengan Ikon Outline/Filled & Pill Aktif */}
-      <View style={styles.bottomBar}>
+      {/* Navigasi Bawah Modern (aman dari tombol navigasi sistem Android / Home Indicator) */}
+      <View
+        style={[
+          styles.bottomBar,
+          { paddingBottom: Math.max(insets.bottom, 10) + 4 },
+        ]}
+      >
         <TouchableOpacity
           style={styles.tabItem}
           activeOpacity={0.75}
@@ -191,12 +206,14 @@ const MainShell: React.FC = () => {
 
 export default function App() {
   return (
-    <FeedbackProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <MainShell />
-      </AuthProvider>
-    </FeedbackProvider>
+    <SafeAreaProvider>
+      <FeedbackProvider>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <MainShell />
+        </AuthProvider>
+      </FeedbackProvider>
+    </SafeAreaProvider>
   );
 }
 

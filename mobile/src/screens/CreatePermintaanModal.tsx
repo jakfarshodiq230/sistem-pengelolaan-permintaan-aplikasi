@@ -3,7 +3,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFeedback } from '../context/FeedbackContext';
 import { JENIS_LABELS, PermintaanJenis } from '../models/types';
 import { apiService } from '../services/apiService';
@@ -49,6 +52,7 @@ export const CreatePermintaanModal: React.FC<Props> = ({
   onClose,
   onCreated,
 }) => {
+  const insets = useSafeAreaInsets();
   const { showToast } = useFeedback();
   const defaultTarget = new Date(Date.now() + 30 * 86400000)
     .toISOString()
@@ -193,9 +197,21 @@ export const CreatePermintaanModal: React.FC<Props> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+          ]}
+        >
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 12 }}
+          >
             <View style={styles.sheetHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>Ajukan Permintaan Baru</Text>
@@ -335,7 +351,7 @@ export const CreatePermintaanModal: React.FC<Props> = ({
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
