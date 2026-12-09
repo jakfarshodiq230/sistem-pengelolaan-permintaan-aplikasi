@@ -1,28 +1,54 @@
 {
   "info": {
-    "_postman_id": "d84c92a0-2026-4a12-9b88-lampungutara26",
+    "_postman_id": "d84c92a0-2026-4a12-9b88-519900202600",
     "name": "SIPP-APP Diskominfo Lampung Utara — REST API Collection",
-    "description": "Koleksi pengujian REST API Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah (Tugas Proyek Seleksi Full Stack Developer 2026). Mencakup 5 endpoint wajib Bagian 4.1 dan endpoint nilai tambah.",
+    "description": "Koleksi pengujian lengkap REST API Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah (SIPP-APP) — Tugas Proyek Seleksi Tenaga Ahli Full Stack Developer Diskominfo Kabupaten Lampung Utara 2026.\n\nCara Pakai:\n1. Pastikan backend berjalan (`php artisan serve --host=0.0.0.0 --port=8000` atau `backend/serve.bat`).\n2. Di Postman klik **Import -> Files**, lalu pilih berkas `docs/postman_collection.json`.\n3. Jalankan salah satu request **POST /api/login** pada Folder 1 — token Sanctum otomatis tersimpan ke variabel koleksi `{{token}}`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:8000",
+      "value": "http://127.0.0.1:8000",
       "type": "string"
     },
     {
       "key": "token",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "permintaan_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "created_permintaan_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "preview_path",
+      "value": "/api/lampiran-signed/1/1",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "1. Endpoint Wajib (Bagian 4.1)",
+      "name": "1. Autentikasi & Profil Wajib (Bagian 4.1)",
+      "description": "Endpoint autentikasi Bearer Token (Laravel Sanctum) untuk ke-5 akun uji wajib serta pengecekan sesi pengguna aktif.",
       "item": [
         {
-          "name": "POST /api/login (Admin)",
+          "name": "POST /api/login — Admin Diskominfo",
           "event": [
             {
               "listen": "test",
@@ -30,20 +56,21 @@
                 "type": "text/javascript",
                 "exec": [
                   "const res = pm.response.json();",
-                  "if (res && res.success && res.data && res.data.token) {",
-                  "    pm.collectionVariables.set('token', res.data.token);",
-                  "}",
-                  "pm.test('Status HTTP 200 OK', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Format JSON sesuai Bagian 4.2', function () {",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Format JSON standar Bagian 4.2 & token tersedia', function () {",
                   "    pm.expect(res.success).to.eql(true);",
                   "    pm.expect(res.data).to.have.property('token');",
-                  "    pm.expect(res.data).to.have.property('user');",
-                  "});"
+                  "    pm.expect(res.data.user.peran).to.eql('admin');",
+                  "});",
+                  "if (res && res.success && res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('token', res.data.token);",
+                  "}"
                 ]
               }
             }
           ],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" },
@@ -57,11 +84,12 @@
               "raw": "{{base_url}}/api/login",
               "host": ["{{base_url}}"],
               "path": ["api", "login"]
-            }
+            },
+            "description": "Login sebagai Admin Diskominfo (`admin` / `Admin#2026`). Menyimpan Bearer token otomatis ke `{{token}}`."
           }
         },
         {
-          "name": "POST /api/login (Operator Dinas A)",
+          "name": "POST /api/login — Developer 1 (dev1)",
           "event": [
             {
               "listen": "test",
@@ -69,6 +97,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
                   "if (res && res.success && res.data && res.data.token) {",
                   "    pm.collectionVariables.set('token', res.data.token);",
                   "}"
@@ -77,6 +106,79 @@
             }
           ],
           "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"dev1\",\n  \"password\": \"Dev#2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            },
+            "description": "Login sebagai Developer 1 (`dev1` / `Dev#2026`). Hanya melihat permintaan yang ditugaskan kepadanya."
+          }
+        },
+        {
+          "name": "POST /api/login — Developer 2 (dev2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "if (res && res.success && res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"dev2\",\n  \"password\": \"Dev#2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            },
+            "description": "Login sebagai Developer 2 (`dev2` / `Dev#2026`)."
+          }
+        },
+        {
+          "name": "POST /api/login — Operator Dinas Contoh A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "if (res && res.success && res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" },
@@ -90,106 +192,29 @@
               "raw": "{{base_url}}/api/login",
               "host": ["{{base_url}}"],
               "path": ["api", "login"]
-            }
+            },
+            "description": "Login sebagai Operator Dinas Contoh A (`operator.dinas` / `Operator#2026`). Hanya dapat mengakses data Dinas Contoh A."
           }
         },
         {
-          "name": "GET /api/me",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/me",
-              "host": ["{{base_url}}"],
-              "path": ["api", "me"]
+          "name": "POST /api/login — Operator Kecamatan Contoh B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "if (res && res.success && res.data && res.data.token) {",
+                  "    pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
             }
-          }
-        },
-        {
-          "name": "GET /api/permintaan",
+          ],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/permintaan?page=1&per_page=10",
-              "host": ["{{base_url}}"],
-              "path": ["api", "permintaan"],
-              "query": [
-                { "key": "status", "value": "diajukan", "disabled": true },
-                { "key": "page", "value": "1" },
-                { "key": "per_page", "value": "10" }
-              ]
-            }
-          }
-        },
-        {
-          "name": "GET /api/permintaan/{id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/permintaan/1",
-              "host": ["{{base_url}}"],
-              "path": ["api", "permintaan", "1"]
-            }
-          }
-        },
-        {
-          "name": "POST /api/logout",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
-            "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/logout",
-              "host": ["{{base_url}}"],
-              "path": ["api", "logout"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "2. Endpoint Nilai Tambah & Uji Keamanan",
-      "item": [
-        {
-          "name": "GET /api/dashboard",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/dashboard",
-              "host": ["{{base_url}}"],
-              "path": ["api", "dashboard"]
-            }
-          }
-        },
-        {
-          "name": "POST /api/permintaan (Ajukan Baru - Operator)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" },
@@ -197,22 +222,325 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"judul\": \"Aplikasi Layanan Pengaduan Masyarakat Terpadu\",\n  \"jenis\": \"aplikasi_baru\",\n  \"deskripsi\": \"Kebutuhan aplikasi pencatatan dan tindak lanjut aspirasi masyarakat berbasis web.\",\n  \"target_tanggal\": \"2027-03-01\"\n}"
+              "raw": "{\n  \"username\": \"operator.kecamatan\",\n  \"password\": \"Operator#2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
+            },
+            "description": "Login sebagai Operator Kecamatan Contoh B (`operator.kecamatan` / `Operator#2026`)."
+          }
+        },
+        {
+          "name": "GET /api/me — Profil Pengguna Aktif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Berisi data profil pengguna aktif', function () {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.data).to.have.property('username');",
+                  "    pm.expect(res.data).to.have.property('peran');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "me"]
+            },
+            "description": "Mengambil profil pengguna yang sedang terautentikasi beserta informasi perangkat daerahnya."
+          }
+        },
+        {
+          "name": "POST /api/logout — Cabut Token Aktif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', '');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "logout"]
+            },
+            "description": "Mencabut (revoke) personal access token Sanctum yang sedang digunakan."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Daftar & Detail Permintaan Wajib (Bagian 4.1)",
+      "description": "Endpoint daftar permintaan terpaginasi (mendukung infinite scroll mobile) dan detail lengkap permintaan beserta riwayat status & lampiran.",
+      "item": [
+        {
+          "name": "GET /api/permintaan — Daftar Permintaan (Paginasi & Filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Struktur data[] dan meta paginasi sesuai Bagian 4.2', function () {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.data).to.be.an('array');",
+                  "    pm.expect(res.meta).to.include.all.keys('page', 'per_page', 'total', 'last_page');",
+                  "});",
+                  "if (res && Array.isArray(res.data) && res.data.length > 0) {",
+                  "    pm.collectionVariables.set('permintaan_id', String(res.data[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/permintaan?page=1&per_page=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Nomor halaman (mulai dari 1)"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10",
+                  "description": "Jumlah item per halaman (1-100, default 10)"
+                },
+                {
+                  "key": "status",
+                  "value": "diajukan",
+                  "description": "Filter opsional: diajukan | diverifikasi | ditolak | disetujui | dikerjakan | selesai",
+                  "disabled": true
+                },
+                {
+                  "key": "prioritas",
+                  "value": "tinggi",
+                  "description": "Filter opsional: rendah | sedang | tinggi",
+                  "disabled": true
+                },
+                {
+                  "key": "jenis",
+                  "value": "aplikasi_baru",
+                  "description": "Filter opsional: aplikasi_baru | pengembangan_fitur | perbaikan_bug",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "REQ-2026",
+                  "description": "Pencarian kata kunci pada nomor atau judul permintaan",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Mengambil daftar permintaan yang otomatis disaring sesuai peran pengguna (Admin: semua OPD; Operator: hanya OPD miliknya; Developer: hanya yang ditugaskan kepadanya)."
+          }
+        },
+        {
+          "name": "GET /api/permintaan/{id} — Detail, Riwayat Status & Lampiran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Memuat riwayat_status dan lampiran', function () {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.data).to.have.property('riwayat_status');",
+                  "    pm.expect(res.data).to.have.property('lampiran');",
+                  "});",
+                  "if (res && res.data && Array.isArray(res.data.lampiran) && res.data.lampiran.length > 0) {",
+                  "    pm.collectionVariables.set('preview_path', res.data.lampiran[0].preview_path || '');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/permintaan/{{permintaan_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan", "{{permintaan_id}}"]
+            },
+            "description": "Mengambil detail lengkap satu permintaan termasuk daftar `riwayat_status` dan `lampiran` (beserta `preview_path` & `viewer_path` bertanda tangan sementara)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Endpoint Nilai Tambah & Siklus 6 Status (Bagian 3.2 & 4.1)",
+      "description": "Endpoint tambahan untuk ringkasan dashboard, daftar developer, pengajuan permintaan baru (JSON maupun Multipart dengan berkas lampiran PDF/JPG/PNG <= 2 MB), pembaruan status sesuai state machine 6 status, dan pratinjau lampiran bertanda tangan.",
+      "item": [
+        {
+          "name": "GET /api/dashboard — Ringkasan Statistik Sesuai Peran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Memuat total, per_status, dan per_prioritas', function () {",
+                  "    pm.expect(res.data).to.include.all.keys('total', 'per_status', 'per_prioritas');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/dashboard",
+              "host": ["{{base_url}}"],
+              "path": ["api", "dashboard"]
+            },
+            "description": "Mengembalikan rekapitulasi jumlah permintaan per status (6 status) dan per prioritas sesuai cakupan hak akses pengguna."
+          }
+        },
+        {
+          "name": "GET /api/developers — Daftar Developer (Khusus Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/developers",
+              "host": ["{{base_url}}"],
+              "path": ["api", "developers"]
+            },
+            "description": "Mengambil daftar akun Developer Diskominfo untuk keperluan penugasan saat Admin menyetujui permintaan (`role:admin`)."
+          }
+        },
+        {
+          "name": "POST /api/permintaan — Ajukan Permintaan Baru (JSON - Operator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 200 && res && res.data && res.data.id) {",
+                  "    pm.collectionVariables.set('created_permintaan_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Aplikasi Layanan Pengaduan Masyarakat Terpadu\",\n  \"jenis\": \"aplikasi_baru\",\n  \"deskripsi\": \"Kebutuhan pembangunan aplikasi pencatatan dan tindak lanjut aspirasi masyarakat berbasis web responsif.\",\n  \"target_tanggal\": \"2027-03-15\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/permintaan",
               "host": ["{{base_url}}"],
               "path": ["api", "permintaan"]
-            }
+            },
+            "description": "Jalankan setelah login sebagai Operator (`operator.dinas` atau `operator.kecamatan`). Menyimpan ID hasil pengajuan ke `{{created_permintaan_id}}`."
           }
         },
         {
-          "name": "PATCH /api/permintaan/{id}/status (Ubah Status)",
+          "name": "POST /api/permintaan — Ajukan + Unggah Lampiran (Multipart - Operator)",
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "judul",
+                  "value": "Integrasi Modul Tanda Tangan Elektronik Surat Tugas",
+                  "type": "text"
+                },
+                {
+                  "key": "jenis",
+                  "value": "pengembangan_fitur",
+                  "description": "aplikasi_baru | pengembangan_fitur | perbaikan_bug",
+                  "type": "text"
+                },
+                {
+                  "key": "deskripsi",
+                  "value": "Penambahan fitur verifikasi QR dan pengunduhan dokumen surat tugas resmi di portal perangkat daerah.",
+                  "type": "text"
+                },
+                {
+                  "key": "target_tanggal",
+                  "value": "2027-04-10",
+                  "type": "text"
+                },
+                {
+                  "key": "lampiran[]",
+                  "description": "Opsional (maks. 5 berkas, PDF/JPG/PNG, maks. 2 MB per berkas). Pilih berkas lokal di Postman sebelum mengirim.",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
             },
+            "url": {
+              "raw": "{{base_url}}/api/permintaan",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan"]
+            },
+            "description": "Pengajuan permintaan baru menggunakan `multipart/form-data` dengan dukungan unggah berkas `lampiran[]` (PDF, JPG, PNG, maks. 2 MB per berkas). Aktifkan baris `lampiran[]` dan pilih berkas pada Postman bila ingin menyertakan lampiran."
+          }
+        },
+        {
+          "name": "PATCH /api/permintaan/{id}/status — 1. Verifikasi (Admin: diajukan -> diverifikasi)",
+          "request": {
             "method": "PATCH",
             "header": [
               { "key": "Accept", "value": "application/json" },
@@ -220,22 +548,79 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"diverifikasi\",\n  \"catatan\": \"Dokumen pengajuan sudah lengkap.\"\n}"
+              "raw": "{\n  \"status\": \"diverifikasi\",\n  \"catatan\": \"Dokumen KAK dan ruang lingkup kebutuhan telah lengkap.\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/permintaan/1/status",
+              "raw": "{{base_url}}/api/permintaan/{{created_permintaan_id}}/status",
               "host": ["{{base_url}}"],
-              "path": ["api", "permintaan", "1", "status"]
-            }
+              "path": ["api", "permintaan", "{{created_permintaan_id}}", "status"]
+            },
+            "description": "Dilakukan oleh Admin Diskominfo terhadap permintaan berstatus `diajukan`."
           }
         },
         {
-          "name": "POST /api/permintaan/{id}/progres (Tambah Progres - Developer)",
+          "name": "PATCH /api/permintaan/{id}/status — 2a. Setujui & Tugaskan Dev (Admin: diverifikasi -> disetujui)",
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"disetujui\",\n  \"prioritas\": \"tinggi\",\n  \"developer_id\": 2,\n  \"catatan\": \"Disetujui dengan prioritas tinggi dan ditugaskan kepada Developer 1.\"\n}"
             },
+            "url": {
+              "raw": "{{base_url}}/api/permintaan/{{created_permintaan_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan", "{{created_permintaan_id}}", "status"]
+            },
+            "description": "Dilakukan oleh Admin Diskominfo saat menyetujui permintaan (`diverifikasi` -> `disetujui`). Wajib menyertakan `prioritas` (`rendah`|`sedang`|`tinggi`) dan `developer_id`."
+          }
+        },
+        {
+          "name": "PATCH /api/permintaan/{id}/status — 2b. Tolak Permintaan (Admin: -> ditolak)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ditolak\",\n  \"alasan_penolakan\": \"Ruang lingkup fitur sudah tersedia pada modul layanan eksisting Kabupaten.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/permintaan/{{created_permintaan_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan", "{{created_permintaan_id}}", "status"]
+            },
+            "description": "Alternatif penolakan oleh Admin Diskominfo dari status `diajukan` atau `diverifikasi`. Wajib menyertakan alasan penolakan."
+          }
+        },
+        {
+          "name": "PATCH /api/permintaan/{id}/status — 3. Mulai Kerjakan (Developer: disetujui -> dikerjakan)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"dikerjakan\",\n  \"catatan\": \"Memulai penyiapan skema basis data dan antarmuka modul utama.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/permintaan/{{created_permintaan_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan", "{{created_permintaan_id}}", "status"]
+            },
+            "description": "Dilakukan oleh Developer yang ditugaskan (`dev1`) terhadap permintaan berstatus `disetujui`."
+          }
+        },
+        {
+          "name": "POST /api/permintaan/{id}/progres — 4. Catat Progres (Developer saat dikerjakan)",
+          "request": {
             "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" },
@@ -243,28 +628,209 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"catatan\": \"Integrasi API selesai 80%, sedang tahap pengujian internal.\"\n}"
+              "raw": "{\n  \"catatan\": \"Integrasi REST API dan validasi formulir selesai 85%, lanjut pengujian UAT internal.\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/permintaan/12/progres",
+              "raw": "{{base_url}}/api/permintaan/{{created_permintaan_id}}/progres",
               "host": ["{{base_url}}"],
-              "path": ["api", "permintaan", "12", "progres"]
+              "path": ["api", "permintaan", "{{created_permintaan_id}}", "progres"]
+            },
+            "description": "Menambahkan entri catatan perkembangan pada `riwayat_status` tanpa mengubah status `dikerjakan`."
+          }
+        },
+        {
+          "name": "PATCH /api/permintaan/{id}/status — 5. Tandai Selesai (Developer: dikerjakan -> selesai)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"selesai\",\n  \"catatan_penyelesaian\": \"Aplikasi telah lulus uji fungsional dan dideploy ke server staging Diskominfo.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/permintaan/{{created_permintaan_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan", "{{created_permintaan_id}}", "status"]
+            },
+            "description": "Menyelesaikan pengerjaan (`dikerjakan` -> `selesai`). Wajib mengisi `catatan_penyelesaian`."
+          }
+        },
+        {
+          "name": "GET Pratinjau Lampiran Bertanda Tangan (Signed URL)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}{{preview_path}}",
+              "host": ["{{base_url}}{{preview_path}}"]
+            },
+            "description": "Jalankan `GET /api/permintaan/{id}` pada permintaan yang memiliki lampiran terlebih dahulu agar `{{preview_path}}` terisi otomatis. Berkas disajikan dari penyimpanan privat melalui tanda tangan HMAC sementara (`signed:relative`)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Uji Keamanan, RBAC & Validasi (401, 403, 404, 422)",
+      "description": "Skenario pengujian negatif untuk membuktikan konsistensi kode status HTTP dan pesan JSON Bahasa Indonesia sesuai Bagian 4.2 & 4.3.",
+      "item": [
+        {
+          "name": "Uji 401 — Akses Endpoint Terproteksi Tanpa Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 401 Unauthorized', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Respons JSON success=false', function () { pm.expect(res.success).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "me"]
+            },
+            "description": "Memastikan akses tanpa header `Authorization: Bearer` ditolak dengan HTTP 401 JSON (bukan redirect HTML)."
+          }
+        },
+        {
+          "name": "Uji 401 — Login Kata Sandi Salah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 401 Unauthorized', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Respons JSON success=false', function () { pm.expect(res.success).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"SalahPassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
             }
           }
         },
         {
-          "name": "Uji RBAC 403 — Operator Dinas A Akses Data Kecamatan B (ID 2)",
+          "name": "Uji 403 — Isolasi RBAC Antar Perangkat Daerah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 403 Forbidden (bila login sebagai operator.dinas)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
-            },
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
             "url": {
               "raw": "{{base_url}}/api/permintaan/2",
               "host": ["{{base_url}}"],
               "path": ["api", "permintaan", "2"]
+            },
+            "description": "Login terlebih dahulu menggunakan `POST /api/login — Operator Dinas Contoh A`, lalu panggil request ini (ID 2 milik Kecamatan Contoh B). Server wajib menolak dengan HTTP 403 Forbidden."
+          }
+        },
+        {
+          "name": "Uji 404 — ID Permintaan Tidak Ditemukan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/permintaan/99999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "permintaan", "99999"]
+            }
+          }
+        },
+        {
+          "name": "Uji 422 — Validasi Input Tidak Lengkap",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('HTTP 422 Unprocessable Entity', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res).to.have.property('errors');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "login"]
             }
           }
         }

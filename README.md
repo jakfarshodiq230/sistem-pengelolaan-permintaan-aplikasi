@@ -151,7 +151,7 @@ Seluruh akun uji berikut otomatis dibuat saat menjalankan `php artisan migrate:f
 
 ## 6. Daftar Endpoint REST API & Contoh Pemakaian
 
-Koleksi lengkap dapat diimpor langsung ke Postman dari berkas `/docs/postman_collection.json`.
+Koleksi lengkap (23 *request* dalam 4 kelompok: Autentikasi 5 Akun Uji, Daftar & Detail Wajib, Siklus Lengkap 6 Status + Unggah Lampiran Multipart, serta Uji Keamanan 401/403/404/422) dapat diimpor langsung ke Postman melalui menu **Import → Files → pilih `/docs/postman_collection.json`**. *(Catatan: gunakan fitur **Import → Files** di Postman, jangan membuka folder `/docs` sebagai Local Git Workspace agar berkas `postman_collection.json` tidak dipecah menjadi folder YAML oleh Postman Desktop).*
 
 ### Endpoint Wajib (Bagian 4.1)
 | Metode | Path | Autentikasi | Keterangan |
@@ -166,10 +166,12 @@ Koleksi lengkap dapat diimpor langsung ke Postman dari berkas `/docs/postman_col
 | Metode | Path | Autentikasi | Keterangan |
 | :---: | :--- | :---: | :--- |
 | `GET` | `/api/dashboard` | Bearer Token | Ringkasan jumlah permintaan per status & prioritas sesuai peran |
-| `POST` | `/api/permintaan` | Bearer Token | Mengajukan permintaan baru (khusus peran Operator) |
+| `POST` | `/api/permintaan` | Bearer Token | Mengajukan permintaan baru (JSON atau `multipart/form-data` + `lampiran[]` PDF/JPG/PNG ≤ 2 MB, khusus Operator) |
 | `PATCH` | `/api/permintaan/{id}/status` | Bearer Token | Mengubah status permintaan sesuai aturan *state machine* Bagian 3.2 |
 | `POST` | `/api/permintaan/{id}/progres` | Bearer Token | Menambahkan catatan progres pengerjaan (khusus Developer yang ditugaskan) |
 | `GET` | `/api/developers` | Bearer Token | Daftar akun Developer untuk penugasan (khusus Admin) |
+| `GET` | `/api/lampiran-signed/{permintaan}/{lampiran}` | Signed URL (HMAC) | Pratinjau/unduh berkas lampiran privat dengan tanda tangan sementara berbatas waktu |
+| `GET` | `/api/lampiran-viewer/{permintaan}/{lampiran}` | Signed URL (HMAC) | Penampil HTML PDF.js inline untuk WebView aplikasi mobile |
 
 ### Contoh Pemakaian (`curl`)
 
