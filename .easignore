@@ -1,0 +1,34 @@
+# .easignore — Hanya unggah kode sumber /mobile yang bersih ke server EAS Build (expo.dev)
+.git/
+.DS_Store
+Thumbs.db
+*.docx
+*.zip
+*.rar
+*.7z
+*.apk
+*.aab
+*.ipa
+
+# Abaikan folder non-mobile agar ukuran arsip unggahan ke expo.dev sangat ringan (< 500 KB)
+backend/
+docs/
+release/
+docker-compose.yml
+
+# Abaikan dependensi, folder native lokal Windows, dan file rahasia di /mobile
+node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/.expo-shared/
+mobile/.claude/
+mobile/AGENTS.md
+mobile/CLAUDE.md
+mobile/dist/
+mobile/web-build/
+mobile/build/
+mobile/android/
+mobile/ios/
+mobile/.env
+mobile/.env.*
+!mobile/.env.example

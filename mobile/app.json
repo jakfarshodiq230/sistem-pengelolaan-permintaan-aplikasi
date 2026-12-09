@@ -2,6 +2,7 @@
   "expo": {
     "name": "SIPP-APP Diskominfo",
     "slug": "sipp-app-diskominfo",
+    "owner": "shodiqsolution",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -32,10 +33,16 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "./plugins/withCppSharedLinker"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f65a2ef1-2a27-44c8-81a0-d02cfbd72f5b"
+      }
     }
   }
 }
