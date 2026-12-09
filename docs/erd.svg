@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13px; fill: #475569; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+      .header-master { fill: #1e40af; }
+      .header-core { fill: #0f766e; }
+      .header-child { fill: #4338ca; }
+      .header-text { font-size: 15px; font-weight: 700; fill: #ffffff; }
+      .col-text { font-size: 12.5px; fill: #1e293b; }
+      .type-text { font-size: 11.5px; fill: #64748b; font-family: Consolas, monospace; }
+      .badge-pk { font-size: 10px; font-weight: 700; fill: #b45309; }
+      .badge-fk { font-size: 10px; font-weight: 700; fill: #1d4ed8; }
+      .rel-line { fill: none; stroke: #475569; stroke-width: 1.8; }
+      .rel-label { font-size: 11px; fill: #334155; font-weight: 600; }
+      .row-sep { stroke: #f1f5f9; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="820" class="bg" />
+
+  <!-- Header -->
+  <text x="40" y="42" class="title">Entity Relationship Diagram (ERD) — Sistem Pengelolaan Permintaan Aplikasi</text>
+  <text x="40" y="64" class="subtitle">Diskominfo Kabupaten Lampung Utara • MySQL 8 / MariaDB 10.6+ • Timezone Asia/Jakarta</text>
+
+  <!-- Relationship Lines -->
+  <!-- perangkat_daerah (340, 175) -> users (340, 430) -->
+  <path d="M 190 295 L 190 430" class="rel-line" />
+  <text x="198" y="365" class="rel-label">1 : N (opsional utk operator)</text>
+
+  <!-- perangkat_daerah (340, 195) -> permintaan (480, 195) -->
+  <path d="M 340 195 L 480 195" class="rel-line" />
+  <text x="372" y="185" class="rel-label">1 : N (mengajukan)</text>
+
+  <!-- users (340, 520) -> permintaan (480, 420) pemohon_id -->
+  <path d="M 340 505 L 410 505 L 410 420 L 480 420" class="rel-line" />
+  <text x="355" y="495" class="rel-label">1 : N (pemohon_id)</text>
+
+  <!-- users (340, 565) -> permintaan (480, 450) developer_id -->
+  <path d="M 340 565 L 430 565 L 430 450 L 480 450" class="rel-line" />
+  <text x="355" y="582" class="rel-label">1 : N (developer_id)</text>
+
+  <!-- permintaan (830, 230) -> riwayat_status (930, 230) -->
+  <path d="M 830 230 L 930 230" class="rel-line" />
+  <text x="845" y="218" class="rel-label">1 : N (riwayat)</text>
+
+  <!-- permintaan (830, 520) -> lampiran (930, 520) -->
+  <path d="M 830 475 L 880 475 L 880 540 L 930 540" class="rel-line" />
+  <text x="842" y="465" class="rel-label">1 : N (lampiran)</text>
+
+  <!-- users (190, 690) -> riwayat_status (1085, 365) -->
+  <path d="M 190 690 L 190 755 L 1085 755 L 1085 375" class="rel-line" stroke-dasharray="5,4" />
+  <text x="540" y="745" class="rel-label">1 : N — users.id mencatat riwayat_status.user_id (pelaku perubahan status)</text>
+
+  <!-- TABLE 1: perangkat_daerah -->
+  <g transform="translate(40, 105)">
+    <rect width="300" height="190" class="card" />
+    <rect width="300" height="36" rx="8" class="header-master" />
+    <rect y="20" width="300" height="16" class="header-master" />
+    <text x="14" y="24" class="header-text">perangkat_daerah</text>
+
+    <text x="12" y="58" class="badge-pk">PK</text>
+    <text x="42" y="58" class="col-text">id</text>
+    <text x="185" y="58" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="67" x2="290" y2="67" class="row-sep" />
+
+    <text x="42" y="83" class="col-text">kode (UQ, IDX)</text>
+    <text x="185" y="83" class="type-text">VARCHAR(20)</text>
+    <line x1="10" y1="92" x2="290" y2="92" class="row-sep" />
+
+    <text x="42" y="108" class="col-text">nama (IDX)</text>
+    <text x="185" y="108" class="type-text">VARCHAR(150)</text>
+    <line x1="10" y1="117" x2="290" y2="117" class="row-sep" />
+
+    <text x="42" y="133" class="col-text">jenis (IDX)</text>
+    <text x="185" y="133" class="type-text">ENUM(dinas,badan,kec)</text>
+    <line x1="10" y1="142" x2="290" y2="142" class="row-sep" />
+
+    <text x="42" y="158" class="col-text">alamat, telepon</text>
+    <text x="185" y="158" class="type-text">VARCHAR NULL</text>
+    <line x1="10" y1="167" x2="290" y2="167" class="row-sep" />
+
+    <text x="42" y="182" class="col-text">created_at, updated_at</text>
+    <text x="185" y="182" class="type-text">TIMESTAMP</text>
+  </g>
+
+  <!-- TABLE 2: users -->
+  <g transform="translate(40, 430)">
+    <rect width="300" height="260" class="card" />
+    <rect width="300" height="36" rx="8" class="header-master" />
+    <rect y="20" width="300" height="16" class="header-master" />
+    <text x="14" y="24" class="header-text">users</text>
+
+    <text x="12" y="58" class="badge-pk">PK</text>
+    <text x="42" y="58" class="col-text">id</text>
+    <text x="185" y="58" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="67" x2="290" y2="67" class="row-sep" />
+
+    <text x="42" y="83" class="col-text">nama</text>
+    <text x="185" y="83" class="type-text">VARCHAR(150)</text>
+    <line x1="10" y1="92" x2="290" y2="92" class="row-sep" />
+
+    <text x="42" y="108" class="col-text">username (UQ, IDX)</text>
+    <text x="185" y="108" class="type-text">VARCHAR(50)</text>
+    <line x1="10" y1="117" x2="290" y2="117" class="row-sep" />
+
+    <text x="42" y="133" class="col-text">email (UQ)</text>
+    <text x="185" y="133" class="type-text">VARCHAR(150)</text>
+    <line x1="10" y1="142" x2="290" y2="142" class="row-sep" />
+
+    <text x="42" y="158" class="col-text">password (bcrypt)</text>
+    <text x="185" y="158" class="type-text">VARCHAR(255)</text>
+    <line x1="10" y1="167" x2="290" y2="167" class="row-sep" />
+
+    <text x="42" y="183" class="col-text">peran (IDX)</text>
+    <text x="185" y="183" class="type-text">ENUM(admin,dev,op)</text>
+    <line x1="10" y1="192" x2="290" y2="192" class="row-sep" />
+
+    <text x="12" y="208" class="badge-fk">FK</text>
+    <text x="42" y="208" class="col-text">perangkat_daerah_id</text>
+    <text x="185" y="208" class="type-text">BIGINT NULL</text>
+    <line x1="10" y1="217" x2="290" y2="217" class="row-sep" />
+
+    <text x="42" y="242" class="col-text">remember_token, timestamps</text>
+    <text x="185" y="242" class="type-text">TIMESTAMP</text>
+  </g>
+
+  <!-- TABLE 3: permintaan -->
+  <g transform="translate(480, 105)">
+    <rect width="350" height="415" class="card" />
+    <rect width="350" height="36" rx="8" class="header-core" />
+    <rect y="20" width="350" height="16" class="header-core" />
+    <text x="14" y="24" class="header-text">permintaan</text>
+
+    <text x="12" y="58" class="badge-pk">PK</text>
+    <text x="42" y="58" class="col-text">id</text>
+    <text x="220" y="58" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="67" x2="340" y2="67" class="row-sep" />
+
+    <text x="42" y="83" class="col-text">nomor (UQ, IDX)</text>
+    <text x="220" y="83" class="type-text">VARCHAR(30)</text>
+    <line x1="10" y1="92" x2="340" y2="92" class="row-sep" />
+
+    <text x="42" y="108" class="col-text">judul (IDX)</text>
+    <text x="220" y="108" class="type-text">VARCHAR(200)</text>
+    <line x1="10" y1="117" x2="340" y2="117" class="row-sep" />
+
+    <text x="42" y="133" class="col-text">jenis (IDX)</text>
+    <text x="220" y="133" class="type-text">VARCHAR(30)</text>
+    <line x1="10" y1="142" x2="340" y2="142" class="row-sep" />
+
+    <text x="42" y="158" class="col-text">deskripsi</text>
+    <text x="220" y="158" class="type-text">TEXT</text>
+    <line x1="10" y1="167" x2="340" y2="167" class="row-sep" />
+
+    <text x="42" y="183" class="col-text">target_tanggal</text>
+    <text x="220" y="183" class="type-text">DATE</text>
+    <line x1="10" y1="192" x2="340" y2="192" class="row-sep" />
+
+    <text x="42" y="208" class="col-text">prioritas (IDX)</text>
+    <text x="220" y="208" class="type-text">VARCHAR(20) NULL</text>
+    <line x1="10" y1="217" x2="340" y2="217" class="row-sep" />
+
+    <text x="42" y="233" class="col-text">status (IDX)</text>
+    <text x="220" y="233" class="type-text">VARCHAR(20)</text>
+    <line x1="10" y1="242" x2="340" y2="242" class="row-sep" />
+
+    <text x="42" y="258" class="col-text">alasan_penolakan</text>
+    <text x="220" y="258" class="type-text">TEXT NULL</text>
+    <line x1="10" y1="267" x2="340" y2="267" class="row-sep" />
+
+    <text x="42" y="283" class="col-text">catatan_penyelesaian</text>
+    <text x="220" y="283" class="type-text">TEXT NULL</text>
+    <line x1="10" y1="292" x2="340" y2="292" class="row-sep" />
+
+    <text x="12" y="313" class="badge-fk">FK</text>
+    <text x="42" y="313" class="col-text">perangkat_daerah_id (IDX)</text>
+    <text x="220" y="313" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="322" x2="340" y2="322" class="row-sep" />
+
+    <text x="12" y="343" class="badge-fk">FK</text>
+    <text x="42" y="343" class="col-text">pemohon_id (IDX)</text>
+    <text x="220" y="343" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="352" x2="340" y2="352" class="row-sep" />
+
+    <text x="12" y="373" class="badge-fk">FK</text>
+    <text x="42" y="373" class="col-text">developer_id (IDX)</text>
+    <text x="220" y="373" class="type-text">BIGINT NULL</text>
+    <line x1="10" y1="382" x2="340" y2="382" class="row-sep" />
+
+    <text x="42" y="404" class="col-text">created_at, updated_at</text>
+    <text x="220" y="404" class="type-text">TIMESTAMP</text>
+  </g>
+
+  <!-- TABLE 4: riwayat_status -->
+  <g transform="translate(930, 105)">
+    <rect width="310" height="270" class="card" />
+    <rect width="310" height="36" rx="8" class="header-child" />
+    <rect y="20" width="310" height="16" class="header-child" />
+    <text x="14" y="24" class="header-text">riwayat_status (immutable)</text>
+
+    <text x="12" y="58" class="badge-pk">PK</text>
+    <text x="42" y="58" class="col-text">id</text>
+    <text x="190" y="58" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="67" x2="300" y2="67" class="row-sep" />
+
+    <text x="12" y="85" class="badge-fk">FK</text>
+    <text x="42" y="85" class="col-text">permintaan_id (IDX)</text>
+    <text x="190" y="85" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="94" x2="300" y2="94" class="row-sep" />
+
+    <text x="42" y="115" class="col-text">status_dari</text>
+    <text x="190" y="115" class="type-text">VARCHAR(20) NULL</text>
+    <line x1="10" y1="124" x2="300" y2="124" class="row-sep" />
+
+    <text x="42" y="145" class="col-text">status_ke (IDX)</text>
+    <text x="190" y="145" class="type-text">VARCHAR(20)</text>
+    <line x1="10" y1="154" x2="300" y2="154" class="row-sep" />
+
+    <text x="12" y="175" class="badge-fk">FK</text>
+    <text x="42" y="175" class="col-text">user_id (IDX)</text>
+    <text x="190" y="175" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="184" x2="300" y2="184" class="row-sep" />
+
+    <text x="42" y="205" class="col-text">catatan</text>
+    <text x="190" y="205" class="type-text">TEXT NULL</text>
+    <line x1="10" y1="214" x2="300" y2="214" class="row-sep" />
+
+    <text x="42" y="238" class="col-text">waktu (IDX)</text>
+    <text x="190" y="238" class="type-text">TIMESTAMP</text>
+  </g>
+
+  <!-- TABLE 5: lampiran -->
+  <g transform="translate(930, 440)">
+    <rect width="310" height="245" class="card" />
+    <rect width="310" height="36" rx="8" class="header-child" />
+    <rect y="20" width="310" height="16" class="header-child" />
+    <text x="14" y="24" class="header-text">lampiran</text>
+
+    <text x="12" y="58" class="badge-pk">PK</text>
+    <text x="42" y="58" class="col-text">id</text>
+    <text x="190" y="58" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="67" x2="300" y2="67" class="row-sep" />
+
+    <text x="12" y="85" class="badge-fk">FK</text>
+    <text x="42" y="85" class="col-text">permintaan_id (IDX)</text>
+    <text x="190" y="85" class="type-text">BIGINT UNSIGNED</text>
+    <line x1="10" y1="94" x2="300" y2="94" class="row-sep" />
+
+    <text x="42" y="115" class="col-text">nama_file</text>
+    <text x="190" y="115" class="type-text">VARCHAR(255)</text>
+    <line x1="10" y1="124" x2="300" y2="124" class="row-sep" />
+
+    <text x="42" y="145" class="col-text">path (private disk)</text>
+    <text x="190" y="145" class="type-text">VARCHAR(255)</text>
+    <line x1="10" y1="154" x2="300" y2="154" class="row-sep" />
+
+    <text x="42" y="175" class="col-text">ukuran (maks 2MB)</text>
+    <text x="190" y="175" class="type-text">INT UNSIGNED</text>
+    <line x1="10" y1="184" x2="300" y2="184" class="row-sep" />
+
+    <text x="42" y="205" class="col-text">tipe (PDF/JPG/PNG)</text>
+    <text x="190" y="205" class="type-text">VARCHAR(100)</text>
+    <line x1="10" y1="214" x2="300" y2="214" class="row-sep" />
+
+    <text x="42" y="233" class="col-text">created_at, updated_at</text>
+    <text x="190" y="233" class="type-text">TIMESTAMP</text>
+  </g>
+</svg>

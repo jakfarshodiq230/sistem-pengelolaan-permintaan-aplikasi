@@ -1,0 +1,51 @@
+services:
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: diskominfo_permintaan_app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: "Sistem Permintaan Aplikasi Diskominfo"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: Asia/Jakarta
+      APP_LOCALE: id
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: db_permintaan_aplikasi
+      DB_USERNAME: app_user
+      DB_PASSWORD: AppPassword#2026
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - app_storage:/var/www/html/storage
+
+  db:
+    image: mysql:8.0
+    container_name: diskominfo_permintaan_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPassword#2026
+      MYSQL_DATABASE: db_permintaan_aplikasi
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: AppPassword#2026
+      TZ: Asia/Jakarta
+    ports:
+      - "33060:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:
+  app_storage:
