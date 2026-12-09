@@ -1,7 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,10 +10,12 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 import { apiService } from '../services/apiService';
 
 export const ProfileServerScreen: React.FC = () => {
   const { user, apiBaseUrl, updateApiBaseUrl, logout } = useAuth();
+  const { confirm, showToast } = useFeedback();
   const [urlInput, setUrlInput] = useState(apiBaseUrl);
   const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -31,8 +33,11 @@ export const ProfileServerScreen: React.FC = () => {
     try {
       const msg = await apiService.testConnection(urlInput);
       setFeedback({ ok: true, text: msg });
+      showToast({ type: 'success', title: 'Server Terhubung', message: msg });
     } catch (err: any) {
-      setFeedback({ ok: false, text: err?.message || 'Gagal menghubungi server.' });
+      const msg = err?.message || 'Gagal menghubungi server.';
+      setFeedback({ ok: false, text: msg });
+      showToast({ type: 'error', title: 'Koneksi Gagal', message: msg });
     } finally {
       setTesting(false);
     }
@@ -42,13 +47,30 @@ export const ProfileServerScreen: React.FC = () => {
     const saved = await updateApiBaseUrl(urlInput);
     setUrlInput(saved);
     setFeedback({ ok: true, text: `Alamat server disimpan ke ${saved}` });
+    showToast({
+      type: 'success',
+      title: 'Alamat Server Disimpan',
+      message: `Aplikasi kini terhubung ke ${saved}`,
+    });
   };
 
-  const confirmLogout = () => {
-    Alert.alert('Keluar dari Akun', 'Sesi token pada perangkat ini akan dihapus. Lanjutkan?', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Keluar', style: 'destructive', onPress: () => logout() },
-    ]);
+  const confirmLogout = async () => {
+    const ok = await confirm({
+      title: 'Keluar dari Akun?',
+      message: 'Sesi token pada perangkat ini akan dihapus dan dicabut dari server.',
+      confirmText: 'Ya, Keluar',
+      cancelText: 'Batal',
+      tone: 'danger',
+      icon: 'log-out-outline',
+    });
+
+    if (!ok) return;
+    await logout();
+    showToast({
+      type: 'info',
+      title: 'Berhasil Keluar',
+      message: 'Sesi akun Anda telah diakhiri.',
+    });
   };
 
   return (
@@ -148,6 +170,7 @@ export const ProfileServerScreen: React.FC = () => {
 
       {/* Tombol Logout */}
       <TouchableOpacity style={styles.logoutCardBtn} onPress={confirmLogout}>
+        <Ionicons name="log-out-outline" size={18} color="#dc2626" />
         <Text style={styles.logoutCardText}>Keluar dari Akun</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -297,6 +320,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   logoutCardBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 7,
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#fecaca',

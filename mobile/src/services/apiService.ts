@@ -57,9 +57,11 @@ class ApiService {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+
     const headers: Record<string, string> = {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...((options.headers as Record<string, string>) || {}),
     };
 
@@ -209,10 +211,38 @@ class ApiService {
     jenis: PermintaanJenis;
     deskripsi: string;
     target_tanggal: string;
+    files?: { uri: string; name: string; mimeType: string }[];
   }): Promise<PermintaanDetail> {
+    if (payload.files && payload.files.length > 0) {
+      const formData = new FormData();
+      formData.append('judul', payload.judul);
+      formData.append('jenis', payload.jenis);
+      formData.append('deskripsi', payload.deskripsi);
+      formData.append('target_tanggal', payload.target_tanggal);
+
+      payload.files.forEach((f) => {
+        formData.append('lampiran[]', {
+          uri: f.uri,
+          name: f.name,
+          type: f.mimeType || 'application/octet-stream',
+        } as any);
+      });
+
+      const res = await this.request<PermintaanDetail>('/api/permintaan', {
+        method: 'POST',
+        body: formData,
+      });
+      return res.data;
+    }
+
     const res = await this.request<PermintaanDetail>('/api/permintaan', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        judul: payload.judul,
+        jenis: payload.jenis,
+        deskripsi: payload.deskripsi,
+        target_tanggal: payload.target_tanggal,
+      }),
     });
     return res.data;
   }

@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   ScrollView,
@@ -15,6 +14,7 @@ import {
 import { AttachmentPreviewModal } from '../components/AttachmentPreviewModal';
 import { PrioritasBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 import {
   JENIS_LABELS,
   LampiranItem,
@@ -44,6 +44,7 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
   onUpdated,
 }) => {
   const { user, apiBaseUrl } = useAuth();
+  const { confirm, showToast } = useFeedback();
   const [detail, setDetail] = useState<PermintaanDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -72,13 +73,37 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
     if (!detail) return;
 
     if (targetStatus === 'ditolak' && !noteInput.trim()) {
-      Alert.alert('Validasi', 'Alasan penolakan wajib diisi pada kolom catatan.');
+      showToast({
+        type: 'warning',
+        title: 'Alasan Wajib Diisi',
+        message: 'Tuliskan alasan penolakan pada kolom catatan terlebih dahulu.',
+      });
       return;
     }
     if (targetStatus === 'selesai' && !noteInput.trim()) {
-      Alert.alert('Validasi', 'Catatan penyelesaian wajib diisi pada kolom catatan.');
+      showToast({
+        type: 'warning',
+        title: 'Catatan Penyelesaian Wajib',
+        message: 'Tuliskan ringkasan hasil pekerjaan pada kolom catatan.',
+      });
       return;
     }
+
+    const targetLabel = STATUS_THEMES[targetStatus]?.label || targetStatus;
+    const isReject = targetStatus === 'ditolak';
+
+    const ok = await confirm({
+      title: isReject ? 'Tolak Permintaan Ini?' : `Ubah Status ke ${targetLabel}?`,
+      message: isReject
+        ? `Permintaan ${detail.nomor} akan ditutup dengan status Ditolak beserta alasan yang Anda tulis.`
+        : `Status permintaan ${detail.nomor} akan diperbarui menjadi ${targetLabel} dan dicatat pada riwayat.`,
+      confirmText: isReject ? 'Ya, Tolak' : `Ya, ${targetLabel}`,
+      cancelText: 'Batal',
+      tone: isReject ? 'danger' : 'default',
+      icon: isReject ? 'close-circle-outline' : 'checkmark-circle-outline',
+    });
+
+    if (!ok) return;
 
     setActionLoading(true);
     try {
@@ -91,9 +116,17 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
       setDetail(updated);
       setNoteInput('');
       onUpdated();
-      Alert.alert('Berhasil', `Status diperbarui menjadi ${updated.status_label || updated.status}.`);
+      showToast({
+        type: 'success',
+        title: 'Status Diperbarui',
+        message: `${updated.nomor} kini berstatus ${updated.status_label || targetLabel}.`,
+      });
     } catch (err: any) {
-      Alert.alert('Gagal', err?.message || 'Perubahan status ditolak oleh server.');
+      showToast({
+        type: 'error',
+        title: 'Perubahan Ditolak',
+        message: err?.message || 'Perubahan status ditolak oleh server.',
+      });
     } finally {
       setActionLoading(false);
     }
@@ -102,7 +135,11 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
   const handleAddProgres = async () => {
     if (!detail) return;
     if (noteInput.trim().length < 3) {
-      Alert.alert('Validasi', 'Catatan progres minimal 3 karakter.');
+      showToast({
+        type: 'warning',
+        title: 'Catatan Terlalu Pendek',
+        message: 'Catatan progres minimal terdiri dari 3 karakter.',
+      });
       return;
     }
 
@@ -112,9 +149,17 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
       setDetail(updated);
       setNoteInput('');
       onUpdated();
-      Alert.alert('Berhasil', 'Catatan progres berhasil disimpan.');
+      showToast({
+        type: 'success',
+        title: 'Progres Tersimpan',
+        message: 'Catatan perkembangan berhasil ditambahkan ke riwayat.',
+      });
     } catch (err: any) {
-      Alert.alert('Gagal', err?.message || 'Gagal menyimpan catatan progres.');
+      showToast({
+        type: 'error',
+        title: 'Gagal Menyimpan',
+        message: err?.message || 'Gagal menyimpan catatan progres.',
+      });
     } finally {
       setActionLoading(false);
     }

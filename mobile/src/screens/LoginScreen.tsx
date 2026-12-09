@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { ApiSettingsModal } from '../components/ApiSettingsModal';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 
 const QUICK_ACCOUNTS = [
   { label: 'Admin', role: 'Diskominfo', u: 'admin', p: 'Admin#2026' },
@@ -24,6 +25,7 @@ const QUICK_ACCOUNTS = [
 
 export const LoginScreen: React.FC = () => {
   const { login, apiBaseUrl } = useAuth();
+  const { showToast } = useFeedback();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,8 +48,19 @@ export const LoginScreen: React.FC = () => {
     setSubmitting(true);
     try {
       await login(username, password);
+      showToast({
+        type: 'success',
+        title: 'Berhasil Masuk',
+        message: 'Selamat datang di SIPP Aplikasi Diskominfo.',
+      });
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal masuk ke sistem. Periksa akun atau alamat server.');
+      const msg = err?.message || 'Gagal masuk ke sistem. Periksa akun atau alamat server.';
+      setErrorMsg(msg);
+      showToast({
+        type: 'error',
+        title: 'Gagal Masuk',
+        message: msg,
+      });
     } finally {
       setSubmitting(false);
     }

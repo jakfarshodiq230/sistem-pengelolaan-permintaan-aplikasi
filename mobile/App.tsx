@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { FeedbackProvider } from './src/context/FeedbackContext';
 import { PermintaanStatus } from './src/models/types';
 import { CreatePermintaanModal } from './src/screens/CreatePermintaanModal';
 import { DashboardMobileScreen } from './src/screens/DashboardMobileScreen';
@@ -28,6 +29,14 @@ const MainShell: React.FC = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [createOpen, setCreateOpen] = useState<boolean>(false);
   const [refreshCounter, setRefreshCounter] = useState<number>(0);
+
+  // Pastikan setiap kali login baru / logout, halaman selalu mengarah ke tab Ringkasan
+  useEffect(() => {
+    setActiveTab('dashboard');
+    setSelectedId(null);
+    setListFilter('');
+    setCreateOpen(false);
+  }, [token]);
 
   if (isBootstrapping) {
     return (
@@ -192,10 +201,12 @@ const MainShell: React.FC = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      <MainShell />
-    </AuthProvider>
+    <FeedbackProvider>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <MainShell />
+      </AuthProvider>
+    </FeedbackProvider>
   );
 }
 

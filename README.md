@@ -227,7 +227,7 @@ curl -X GET "http://localhost:8000/api/permintaan?status=diajukan&page=1&per_pag
 - **Aplikasi Mobile React Native (Android APK):** Arsitektur terpisah (`models`, `services`, `context`, `screens`), penyimpanan token terenkripsi (`expo-secure-store`), pengaturan Base URL server API dinamis di dalam aplikasi + fitur uji koneksi, layar Login, Daftar Permintaan (ringkasan status, filter, pencarian, indikator loading, tampilan kosong, galat jaringan, *pull-to-refresh*), layar Detail Permintaan + Timeline Riwayat Status (nilai tambah), pengajuan permintaan baru dari mobile (Operator), tindakan cepat perubahan status/progres dari mobile (Admin/Developer), dan Logout.
 
 ### Fitur yang Tidak Dibuat / Batasan Prototipe & Alasannya
-- **Unggah berkas fisik lampiran baru melalui aplikasi mobile:** Pada aplikasi mobile pengguna sudah dapat **melihat pratinjau langsung berkas PDF maupun gambar (JPG/PNG)** serta mengunduhnya melalui URL bertanda tangan sementara (`signed:relative`), sedangkan pengunggahan berkas lampiran baru saat membuat permintaan difokuskan melalui portal web agar aplikasi mobile tidak meminta izin akses penyimpanan penuh pada perangkat.
+- **Ubah/hapus draf permintaan melalui aplikasi mobile:** Pada aplikasi mobile, Operator sudah dapat **mengajukan permintaan baru beserta lampiran opsional (PDF, JPG, PNG ≤ 2 MB)** serta **melihat pratinjau langsung PDF/gambar dan mengunduhnya**, sementara penyuntingan ulang teks draf atau penghapusan pengajuan `Diajukan` difokuskan pada portal web agar antarmuka ponsel tetap ringkas dan berfokus pada pemantauan serta pengajuan cepat.
 - **Kamera & GPS pada aplikasi mobile:** Sengaja tidak diimplementasikan karena proses bisnis pengajuan pengembangan aplikasi perangkat daerah berbasis dokumen spesifikasi/KAK dan tidak membutuhkan pelacakan lokasi maupun pemotretan langsung.
 
 ---
@@ -245,5 +245,6 @@ curl -X GET "http://localhost:8000/api/permintaan?status=diajukan&page=1&per_pag
 | Mobile | `expo` & `react-native` | `~58.1.2` / `0.88.1` | MIT — Kerangka kerja aplikasi mobile Android lintas platform |
 | Mobile | `@expo/vector-icons` | `^15.0.2` | MIT — Ikon navigasi bawah modern (`Ionicons`) dan antarmuka mobile |
 | Mobile | `react-native-webview` & `PDF.js` | `14.0.1` / `3.11` | MIT / Apache-2.0 — Penampil pratinjau dokumen PDF multi-halaman di dalam aplikasi mobile |
+| Mobile | `expo-document-picker` | `~58.0.5` | MIT — Pemilih berkas lampiran PDF/JPG/PNG opsional pada form mobile |
 | Mobile | `expo-secure-store` | `~58.0.4` | MIT — Penyimpanan terenkripsi Keystore Android untuk token Bearer |
 | Mobile | `expo-build-properties` | `~58.0.12` | MIT — Konfigurasi SDK Android & dukungan koneksi HTTP LAN lokal |

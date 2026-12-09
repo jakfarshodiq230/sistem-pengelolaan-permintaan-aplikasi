@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 import { apiService } from '../services/apiService';
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
 
 export const ApiSettingsModal: React.FC<Props> = ({ visible, onClose }) => {
   const { apiBaseUrl, updateApiBaseUrl } = useAuth();
+  const { showToast } = useFeedback();
   const [urlInput, setUrlInput] = useState(apiBaseUrl);
   const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -45,6 +47,11 @@ export const ApiSettingsModal: React.FC<Props> = ({ visible, onClose }) => {
   const handleSave = async () => {
     const saved = await updateApiBaseUrl(urlInput);
     setUrlInput(saved);
+    showToast({
+      type: 'success',
+      title: 'Alamat Server Disimpan',
+      message: `Aplikasi terhubung ke ${saved}`,
+    });
     onClose();
   };
 

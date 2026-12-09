@@ -12,6 +12,7 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -132,6 +133,13 @@ class PermintaanApiController extends Controller
             'jenis' => ['required', 'string', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
             'deskripsi' => ['required', 'string', 'min:10'],
             'target_tanggal' => ['required', 'date', 'after_or_equal:today'],
+            'lampiran' => ['nullable', 'array', 'max:5'],
+            'lampiran.*' => [
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'mimetypes:application/pdf,image/jpeg,image/png',
+                'max:2048',
+            ],
         ], [
             'judul.required' => 'Judul permintaan wajib diisi.',
             'jenis.required' => 'Jenis permintaan wajib dipilih.',
@@ -139,9 +147,13 @@ class PermintaanApiController extends Controller
             'deskripsi.required' => 'Deskripsi kebutuhan wajib diisi.',
             'target_tanggal.required' => 'Target tanggal wajib diisi.',
             'target_tanggal.after_or_equal' => 'Target tanggal tidak boleh sebelum hari ini.',
+            'lampiran.max' => 'Maksimal 5 berkas lampiran.',
+            'lampiran.*.mimes' => 'Lampiran hanya boleh berformat PDF, JPG, atau PNG.',
+            'lampiran.*.mimetypes' => 'Tipe berkas tidak sah. Gunakan PDF, JPG, atau PNG.',
+            'lampiran.*.max' => 'Ukuran setiap berkas lampiran maksimal 2 MB.',
         ]);
 
-        $permintaan = DB::transaction(function () use ($validated, $user) {
+        $permintaan = DB::transaction(function () use ($validated, $request, $user) {
             $item = Permintaan::create([
                 'nomor' => Permintaan::generateNomor(),
                 'judul' => $validated['judul'],
@@ -161,6 +173,24 @@ class PermintaanApiController extends Controller
                 'catatan' => 'Permintaan diajukan melalui API/Mobile.',
                 'waktu' => now(),
             ]);
+
+            if ($request->hasFile('lampiran')) {
+                $files = $request->file('lampiran');
+                $files = is_array($files) ? $files : [$files];
+                foreach ($files as $file) {
+                    if ($file instanceof UploadedFile) {
+                        $originalName = preg_replace('/[^A-Za-z0-9._\- ]/', '_', $file->getClientOriginalName());
+                        $storedPath = $file->store('lampiran', 'local');
+                        Lampiran::create([
+                            'permintaan_id' => $item->id,
+                            'nama_file' => substr((string) $originalName, 0, 255),
+                            'path' => $storedPath,
+                            'ukuran' => $file->getSize(),
+                            'tipe' => $file->getMimeType() ?: 'application/octet-stream',
+                        ]);
+                    }
+                }
+            }
 
             return $item->load(['perangkatDaerah', 'pemohon', 'developer', 'riwayatStatus.user', 'lampiran']);
         });
