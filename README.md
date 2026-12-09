@@ -240,6 +240,7 @@ curl -X GET "http://localhost:8000/api/permintaan?status=diajukan&page=1&per_pag
 | Backend API | `laravel/sanctum` | `^4.0` | MIT — Autentikasi Bearer Token untuk REST API & aplikasi mobile |
 | Pengujian | `phpunit/phpunit` | `^11.0` | BSD-3 — Pengujian otomatis endpoint REST API, RBAC, dan alur 6 status |
 | Frontend Web | `Bootstrap` & `Bootstrap Icons` | `5.3.3` / `1.11.3` | MIT — Tata letak antarmuka web responsif (360 px – desktop) & ikon |
+| Frontend Web | `Chart.js` | `4.4.3` | MIT — Visualisasi grafik batang & donat interaktif pada halaman Dashboard |
 | Frontend Web | `DataTables` + `jQuery` | `1.13.8` / `3.7.1` | MIT — Tabel interaktif (pencarian, pengurutan, paginasi) |
 | Mobile | `expo` & `react-native` | `~58.1.2` / `0.88.2` | MIT — Kerangka kerja aplikasi mobile Android lintas platform |
 | Mobile | `expo-secure-store` | `~58.0.4` | MIT — Penyimpanan terenkripsi Keystore Android untuk token Bearer |

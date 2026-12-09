@@ -19,6 +19,7 @@ class DashboardController extends Controller
 
         $totalPermintaan = (clone $baseQuery)->count();
 
+        // Hitung per status (6 status)
         $rawStatusCounts = (clone $baseQuery)
             ->select('status', DB::raw('COUNT(*) as jumlah'))
             ->groupBy('status')
@@ -29,9 +30,40 @@ class DashboardController extends Controller
             $statusCounts[$st] = (int) ($rawStatusCounts[$st] ?? 0);
         }
 
-        // Statistik khusus Admin Diskominfo (Bagian 3.4: per perangkat daerah & per prioritas)
+        // Hitung per jenis permintaan (untuk semua peran)
+        $rawJenisCounts = (clone $baseQuery)
+            ->select('jenis', DB::raw('COUNT(*) as jumlah'))
+            ->groupBy('jenis')
+            ->pluck('jumlah', 'jenis');
+
+        $jenisCounts = [
+            'aplikasi_baru' => (int) ($rawJenisCounts['aplikasi_baru'] ?? 0),
+            'pengembangan_fitur' => (int) ($rawJenisCounts['pengembangan_fitur'] ?? 0),
+            'perbaikan_bug' => (int) ($rawJenisCounts['perbaikan_bug'] ?? 0),
+        ];
+
+        // Hitung per prioritas (untuk semua peran sesuai scope)
+        $rawPrioritas = (clone $baseQuery)
+            ->select('prioritas', DB::raw('COUNT(*) as jumlah'))
+            ->groupBy('prioritas')
+            ->get();
+
+        $prioritasCounts = [
+            'tinggi' => (int) ($rawPrioritas->firstWhere('prioritas', 'tinggi')->jumlah ?? 0),
+            'sedang' => (int) ($rawPrioritas->firstWhere('prioritas', 'sedang')->jumlah ?? 0),
+            'rendah' => (int) ($rawPrioritas->firstWhere('prioritas', 'rendah')->jumlah ?? 0),
+            'belum' => (int) ($rawPrioritas->whereNull('prioritas')->sum('jumlah')),
+        ];
+
+        // Metrik KPI ringkas yang mudah dipahami
+        $kpiAntrean = $statusCounts['diajukan'] + $statusCounts['diverifikasi'];
+        $kpiDiproses = $statusCounts['disetujui'] + $statusCounts['dikerjakan'];
+        $kpiSelesai = $statusCounts['selesai'];
+        $kpiDitolak = $statusCounts['ditolak'];
+        $rasioSelesai = $totalPermintaan > 0 ? round(($kpiSelesai / $totalPermintaan) * 100) : 0;
+
+        // Statistik khusus Admin Diskominfo (Bagian 3.4: per perangkat daerah & beban developer)
         $perOpd = collect();
-        $prioritasCounts = [];
         $bebanDeveloper = collect();
 
         if ($user->isAdmin()) {
@@ -41,21 +73,11 @@ class DashboardController extends Controller
                 ->orderBy('nama')
                 ->get();
 
-            $rawPrioritas = Permintaan::query()
-                ->select('prioritas', DB::raw('COUNT(*) as jumlah'))
-                ->groupBy('prioritas')
-                ->get();
-
-            $prioritasCounts = [
-                'tinggi' => (int) ($rawPrioritas->firstWhere('prioritas', 'tinggi')->jumlah ?? 0),
-                'sedang' => (int) ($rawPrioritas->firstWhere('prioritas', 'sedang')->jumlah ?? 0),
-                'rendah' => (int) ($rawPrioritas->firstWhere('prioritas', 'rendah')->jumlah ?? 0),
-                'belum' => (int) ($rawPrioritas->whereNull('prioritas')->sum('jumlah')),
-            ];
-
             $bebanDeveloper = User::where('peran', User::ROLE_DEVELOPER)
                 ->withCount([
                     'permintaanDitugaskan as total_tugas',
+                    'permintaanDitugaskan as tugas_disetujui' => fn ($q) => $q->where('status', Permintaan::STATUS_DISETUJUI),
+                    'permintaanDitugaskan as tugas_dikerjakan' => fn ($q) => $q->where('status', Permintaan::STATUS_DIKERJAKAN),
                     'permintaanDitugaskan as tugas_aktif' => fn ($q) => $q->whereIn('status', [
                         Permintaan::STATUS_DISETUJUI,
                         Permintaan::STATUS_DIKERJAKAN,
@@ -76,8 +98,14 @@ class DashboardController extends Controller
             'user',
             'totalPermintaan',
             'statusCounts',
-            'perOpd',
+            'jenisCounts',
             'prioritasCounts',
+            'kpiAntrean',
+            'kpiDiproses',
+            'kpiSelesai',
+            'kpiDitolak',
+            'rasioSelesai',
+            'perOpd',
             'bebanDeveloper',
             'terbaru'
         ));
