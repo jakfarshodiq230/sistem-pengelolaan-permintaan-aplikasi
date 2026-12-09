@@ -1,53 +1,53 @@
 @extends('layouts.app')
 
 @section('title', 'Daftar Permintaan')
-@section('page_title', 'Daftar Permintaan Aplikasi')
+@section('page_title', 'Permintaan Aplikasi')
 
 @section('content')
-<div class="card-clean p-3 p-md-4 mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h2 class="h6 fw-bold mb-0">Filter & Pencarian Data Permintaan</h2>
-            <small class="text-muted">Filter di bawah memuat ulang isi tabel secara instan menggunakan <strong>Fetch API (AJAX)</strong> tanpa me-reload halaman.</small>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-            <span id="ajaxLoadingBadge" class="badge text-bg-info d-none">
-                <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memuat data...
-            </span>
-            @if($user->isOperator())
-                <a href="{{ route('permintaan.create') }}" class="btn btn-primary btn-sm fw-semibold">
-                    <i class="bi bi-plus-lg me-1"></i> Ajukan Permintaan
-                </a>
-            @endif
-        </div>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h5 fw-semibold mb-1">Daftar Permintaan</h1>
+        <p class="text-muted mb-0" style="font-size: 0.83rem;">Telusuri dan saring pengajuan pengembangan aplikasi.</p>
     </div>
 
+    <div class="d-flex align-items-center gap-2">
+        <span id="ajaxLoadingBadge" class="text-muted d-none" style="font-size: 0.78rem;">
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memperbarui...
+        </span>
+        @if($user->isOperator())
+            <a href="{{ route('permintaan.create') }}" class="btn btn-primary">
+                Pengajuan Baru
+            </a>
+        @endif
+    </div>
+</div>
+
+<div class="panel mb-3 p-3">
     <div class="row g-2 align-items-end">
-        <div class="col-12 col-sm-6 col-lg-3">
-            <label for="filterStatus" class="form-label small fw-semibold mb-1">Status</label>
+        <div class="col-6 col-md-3">
+            <label for="filterStatus" class="form-label">Status</label>
             <select id="filterStatus" class="form-select form-select-sm">
-                <option value="">Semua Status</option>
+                <option value="">Semua status</option>
                 @foreach(\App\Models\Permintaan::STATUS_LABELS as $val => $label)
                     <option value="{{ $val }}" {{ request('status') === $val ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-lg-3">
-            <label for="filterPrioritas" class="form-label small fw-semibold mb-1">Prioritas</label>
+        <div class="col-6 col-md-3">
+            <label for="filterPrioritas" class="form-label">Prioritas</label>
             <select id="filterPrioritas" class="form-select form-select-sm">
-                <option value="">Semua Prioritas</option>
+                <option value="">Semua prioritas</option>
                 @foreach(\App\Models\Permintaan::PRIORITAS_LABELS as $val => $label)
                     <option value="{{ $val }}" {{ request('prioritas') === $val ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-lg-3">
-            <label for="filterJenis" class="form-label small fw-semibold mb-1">Jenis Permintaan</label>
+        <div class="col-6 col-md-3">
+            <label for="filterJenis" class="form-label">Kategori</label>
             <select id="filterJenis" class="form-select form-select-sm">
-                <option value="">Semua Jenis</option>
+                <option value="">Semua kategori</option>
                 @foreach(\App\Models\Permintaan::JENIS_LABELS as $val => $label)
                     <option value="{{ $val }}">{{ $label }}</option>
                 @endforeach
@@ -55,10 +55,10 @@
         </div>
 
         @if($user->isAdmin())
-            <div class="col-12 col-sm-6 col-lg-3">
-                <label for="filterOpd" class="form-label small fw-semibold mb-1">Perangkat Daerah</label>
+            <div class="col-6 col-md-2">
+                <label for="filterOpd" class="form-label">Perangkat Daerah</label>
                 <select id="filterOpd" class="form-select form-select-sm">
-                    <option value="">Semua Perangkat Daerah</option>
+                    <option value="">Semua</option>
                     @foreach($perangkatDaerahList as $opd)
                         <option value="{{ $opd->id }}" {{ (string) request('perangkat_daerah_id') === (string) $opd->id ? 'selected' : '' }}>
                             {{ $opd->nama }}
@@ -66,64 +66,55 @@
                     @endforeach
                 </select>
             </div>
+            <div class="col-12 col-md-1">
+                <button type="button" id="btnResetFilter" class="btn btn-neutral btn-sm w-100">Reset</button>
+            </div>
         @else
-            <div class="col-12 col-sm-6 col-lg-3">
-                <button type="button" id="btnResetFilter" class="btn btn-outline-secondary btn-sm w-100">
-                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Filter
-                </button>
+            <div class="col-6 col-md-3">
+                <button type="button" id="btnResetFilter" class="btn btn-neutral btn-sm w-100">Atur Ulang Filter</button>
             </div>
         @endif
     </div>
-
-    @if($user->isAdmin())
-        <div class="mt-2 text-end">
-            <button type="button" id="btnResetFilter" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Filter
-            </button>
-        </div>
-    @endif
 </div>
 
-<div class="card-clean p-3 p-md-4">
-    <div id="ajaxErrorAlert" class="alert alert-danger d-none small" role="alert"></div>
+<div class="panel p-3">
+    <div id="ajaxErrorAlert" class="alert alert-danger border-0 py-2 px-3 d-none mb-3" role="alert"></div>
 
     <div class="table-responsive">
-        <table id="tabelPermintaan" class="table table-hover align-middle w-100">
-            <thead class="table-light">
+        <table id="tabelPermintaan" class="table w-100">
+            <thead>
                 <tr>
                     <th>Nomor</th>
-                    <th>Judul & Jenis</th>
+                    <th>Judul</th>
                     <th>Perangkat Daerah</th>
                     <th>Prioritas</th>
                     <th>Status</th>
                     <th>Developer</th>
                     <th>Target</th>
                     <th>Diperbarui</th>
-                    <th class="text-end">Aksi</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($items as $item)
                     <tr>
-                        <td class="fw-semibold text-nowrap">{{ $item->nomor }}</td>
+                        <td><span class="mono-code">{{ $item->nomor }}</span></td>
                         <td>
-                            <div class="fw-medium">{{ $item->judul }}</div>
-                            <small class="text-muted">{{ $item->jenis_label }}</small>
-                        </td>
-                        <td>{{ $item->perangkatDaerah?->nama ?? '-' }}</td>
-                        <td><span class="badge text-bg-{{ $item->prioritas_badge }}">{{ $item->prioritas_label }}</span></td>
-                        <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_label }}</span></td>
-                        <td class="small">{{ $item->developer?->nama ?? '-' }}</td>
-                        <td class="small text-nowrap">{{ $item->target_tanggal?->format('d/m/Y') ?? '-' }}</td>
-                        <td class="small text-muted text-nowrap">{{ $item->updated_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
-                        <td class="text-end text-nowrap">
-                            <a href="{{ route('permintaan.show', $item) }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-eye"></i> Detail
+                            <a href="{{ route('permintaan.show', $item) }}" class="text-decoration-none text-dark fw-medium">
+                                {{ $item->judul }}
                             </a>
+                            <div class="text-muted" style="font-size: 0.76rem;">{{ $item->jenis_label }}</div>
+                        </td>
+                        <td class="text-muted">{{ $item->perangkatDaerah?->nama ?? '-' }}</td>
+                        <td><span class="tonal-badge pr-{{ $item->prioritas ?? 'belum' }}">{{ $item->prioritas_label }}</span></td>
+                        <td><span class="tonal-badge st-{{ $item->status }}">{{ $item->status_label }}</span></td>
+                        <td class="text-muted" style="font-size: 0.82rem;">{{ $item->developer?->nama ?? '—' }}</td>
+                        <td class="text-muted text-nowrap" style="font-size: 0.8rem;">{{ $item->target_tanggal?->format('d/m/Y') ?? '-' }}</td>
+                        <td class="text-muted text-nowrap" style="font-size: 0.8rem;">{{ $item->updated_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ route('permintaan.show', $item) }}" class="btn btn-neutral btn-sm">Buka</a>
                             @can('update', $item)
-                                <a href="{{ route('permintaan.edit', $item) }}" class="btn btn-sm btn-outline-warning">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
+                                <a href="{{ route('permintaan.edit', $item) }}" class="btn btn-neutral btn-sm">Ubah</a>
                             @endcan
                         </td>
                     </tr>
@@ -153,11 +144,11 @@
             pageLength: 10,
             language: {
                 search: 'Cari:',
-                lengthMenu: 'Tampilkan _MENU_ data',
-                info: 'Menampilkan _START_ - _END_ dari _TOTAL_ permintaan',
-                infoEmpty: 'Tidak ada data tersedia',
-                infoFiltered: '(difilter dari _MAX_ total data)',
-                zeroRecords: 'Tidak ditemukan data permintaan yang sesuai filter.',
+                lengthMenu: '_MENU_ baris',
+                info: '_START_–_END_ dari _TOTAL_ data',
+                infoEmpty: '0 data',
+                infoFiltered: '(disaring dari _MAX_)',
+                zeroRecords: 'Tidak ada permintaan yang cocok dengan kriteria pencarian.',
                 paginate: {
                     first: 'Awal',
                     last: 'Akhir',
@@ -201,26 +192,27 @@
                 dt.clear();
 
                 json.data.forEach(function (row) {
+                    const prioKey = row.prioritas ? escapeHtml(row.prioritas) : 'belum';
                     const editBtn = row.can_edit
-                        ? ` <a href="${escapeHtml(row.edit_url)}" class="btn btn-sm btn-outline-warning"><i class="bi bi-pencil"></i></a>`
+                        ? ` <a href="${escapeHtml(row.edit_url)}" class="btn btn-neutral btn-sm">Ubah</a>`
                         : '';
 
                     dt.row.add([
-                        `<span class="fw-semibold text-nowrap">${escapeHtml(row.nomor)}</span>`,
-                        `<div class="fw-medium">${escapeHtml(row.judul)}</div><small class="text-muted">${escapeHtml(row.jenis_label)}</small>`,
-                        escapeHtml(row.perangkat_daerah),
-                        `<span class="badge text-bg-${escapeHtml(row.prioritas_badge)}">${escapeHtml(row.prioritas_label)}</span>`,
-                        `<span class="badge text-bg-${escapeHtml(row.status_badge)}">${escapeHtml(row.status_label)}</span>`,
-                        `<span class="small">${escapeHtml(row.developer)}</span>`,
-                        `<span class="small text-nowrap">${escapeHtml(row.target_tanggal)}</span>`,
-                        `<span class="small text-muted text-nowrap">${escapeHtml(row.updated_at)}</span>`,
-                        `<div class="text-end text-nowrap"><a href="${escapeHtml(row.detail_url)}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Detail</a>${editBtn}</div>`
+                        `<span class="mono-code">${escapeHtml(row.nomor)}</span>`,
+                        `<a href="${escapeHtml(row.detail_url)}" class="text-decoration-none text-dark fw-medium">${escapeHtml(row.judul)}</a><div class="text-muted" style="font-size:0.76rem;">${escapeHtml(row.jenis_label)}</div>`,
+                        `<span class="text-muted">${escapeHtml(row.perangkat_daerah)}</span>`,
+                        `<span class="tonal-badge pr-${prioKey}">${escapeHtml(row.prioritas_label)}</span>`,
+                        `<span class="tonal-badge st-${escapeHtml(row.status)}">${escapeHtml(row.status_label)}</span>`,
+                        `<span class="text-muted" style="font-size:0.82rem;">${escapeHtml(row.developer === '-' ? '—' : row.developer)}</span>`,
+                        `<span class="text-muted text-nowrap" style="font-size:0.8rem;">${escapeHtml(row.target_tanggal)}</span>`,
+                        `<span class="text-muted text-nowrap" style="font-size:0.8rem;">${escapeHtml(row.updated_at)}</span>`,
+                        `<div class="text-end text-nowrap"><a href="${escapeHtml(row.detail_url)}" class="btn btn-neutral btn-sm">Buka</a>${editBtn}</div>`
                     ]);
                 });
 
                 dt.draw();
             } catch (err) {
-                errorAlert.textContent = err.message || 'Terjadi kesalahan jaringan saat memuat filter.';
+                errorAlert.textContent = err.message || 'Terjadi kendala saat memperbarui tabel.';
                 errorAlert.classList.remove('d-none');
             } finally {
                 loadingBadge.classList.add('d-none');
@@ -229,9 +221,7 @@
 
         ['filterStatus', 'filterPrioritas', 'filterJenis', 'filterOpd'].forEach(function (id) {
             const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener('change', muatDataViaFetch);
-            }
+            if (el) el.addEventListener('change', muatDataViaFetch);
         });
 
         document.getElementById('btnResetFilter')?.addEventListener('click', function () {

@@ -3,141 +3,206 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk Sistem — SIPP-APP Diskominfo Lampung Utara</title>
+    <title>Masuk — SIPP Diskominfo Lampung Utara</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         body {
             min-height: 100vh;
-            background: linear-gradient(135deg, #0f2942 0%, #154268 55%, #0d9488 100%);
+            background-color: #fafafa;
+            color: #18181b;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.25rem;
+            -webkit-font-smoothing: antialiased;
+        }
+        .auth-box {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border: 1px solid #e4e4e7;
+            border-radius: 12px;
+            padding: 2rem 1.75rem;
+        }
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: #18181b;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 1rem;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
-        .login-card {
-            max-width: 460px;
+        .form-label {
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #3f3f46;
+            margin-bottom: 0.35rem;
+        }
+        .form-control {
+            border-color: #d4d4d8;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            padding: 0.55rem 0.75rem;
+        }
+        .form-control:focus {
+            border-color: #52525b;
+            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+        }
+        .btn-submit {
+            background-color: #18181b;
+            border-color: #18181b;
+            color: #ffffff;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            padding: 0.58rem 1rem;
+        }
+        .btn-submit:hover {
+            background-color: #27272a;
+            border-color: #27272a;
+            color: #ffffff;
+        }
+        .demo-chip {
+            border: 1px solid #e4e4e7;
+            background: #fafafa;
+            border-radius: 6px;
+            padding: 0.35rem 0.55rem;
+            font-size: 0.75rem;
+            color: #3f3f46;
+            text-align: left;
             width: 100%;
-            border-radius: 1rem;
-            border: none;
-            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.35);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.12s ease;
+        }
+        .demo-chip:hover {
+            border-color: #a1a1aa;
+            background: #f4f4f5;
         }
     </style>
 </head>
 <body>
-    <div class="card login-card p-3 p-sm-4">
-        <div class="card-body">
-            <div class="text-center mb-4">
-                <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary mb-2" style="width: 56px; height: 56px;">
-                    <i class="bi bi-layers-half fs-3"></i>
+    <div class="auth-box">
+        <div class="mb-4">
+            <div class="brand-mark mb-3">SP</div>
+            <h1 class="h5 fw-semibold mb-1" style="letter-spacing: -0.015em;">Masuk ke SIPP Aplikasi</h1>
+            <p class="text-muted mb-0" style="font-size: 0.82rem;">
+                Pengelolaan permintaan pengembangan aplikasi perangkat daerah Kabupaten Lampung Utara.
+            </p>
+        </div>
+
+        @if(session('success'))
+            <div class="alert alert-light border py-2 px-3 small mb-3">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="alert alert-danger border-0 py-2 px-3 small mb-3" role="alert">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <form action="{{ route('login.submit') }}" method="POST" class="needs-validation" novalidate id="loginForm">
+            @csrf
+            <div class="mb-3">
+                <label for="username" class="form-label">Username atau Email</label>
+                <input
+                    type="text"
+                    name="username"
+                    id="username"
+                    value="{{ old('username') }}"
+                    class="form-control @error('username') is-invalid @enderror"
+                    placeholder="nama.pengguna"
+                    required
+                    autofocus
+                >
+                <div class="invalid-feedback">
+                    @error('username') {{ $message }} @else Masukkan username atau email Anda. @enderror
                 </div>
-                <h1 class="h5 fw-bold text-dark mb-1">SIPP-APP Diskominfo</h1>
-                <p class="text-muted small mb-0">Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah — Kab. Lampung Utara</p>
             </div>
 
-            @if(session('success'))
-                <div class="alert alert-success small py-2">
-                    <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label for="password" class="form-label">Kata Sandi</label>
+                    <button type="button" id="togglePwd" class="btn btn-link p-0 text-decoration-none text-muted" style="font-size: 0.75rem;">
+                        Tampilkan
+                    </button>
                 </div>
-            @endif
-
-            @if($errors->any())
-                <div class="alert alert-danger small py-2" role="alert">
-                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
-                    {{ $errors->first() }}
+                <input
+                    type="password"
+                    name="password"
+                    id="password"
+                    class="form-control @error('password') is-invalid @enderror"
+                    placeholder="••••••••"
+                    required
+                >
+                <div class="invalid-feedback">
+                    @error('password') {{ $message }} @else Masukkan kata sandi Anda. @enderror
                 </div>
-            @endif
+            </div>
 
-            <form action="{{ route('login.submit') }}" method="POST" class="needs-validation" novalidate id="loginForm">
-                @csrf
-                <div class="mb-3">
-                    <label for="username" class="form-label fw-semibold small">Username atau Email</label>
-                    <div class="input-group has-validation">
-                        <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-                        <input
-                            type="text"
-                            name="username"
-                            id="username"
-                            value="{{ old('username') }}"
-                            class="form-control @error('username') is-invalid @enderror"
-                            placeholder="Masukkan username atau email"
-                            required
-                            autofocus
-                        >
-                        <div class="invalid-feedback">
-                            @error('username') {{ $message }} @else Username atau email wajib diisi. @enderror
-                        </div>
-                    </div>
-                </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
+                <label class="form-check-label text-muted" for="remember" style="font-size: 0.8rem;">Tetap masuk di perangkat ini</label>
+            </div>
 
-                <div class="mb-3">
-                    <label for="password" class="form-label fw-semibold small">Kata Sandi</label>
-                    <div class="input-group has-validation">
-                        <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                        <input
-                            type="password"
-                            name="password"
-                            id="password"
-                            class="form-control @error('password') is-invalid @enderror"
-                            placeholder="Masukkan kata sandi"
-                            required
-                        >
-                        <button class="btn btn-outline-secondary" type="button" id="togglePwd" aria-label="Tampilkan password">
-                            <i class="bi bi-eye" id="togglePwdIcon"></i>
-                        </button>
-                        <div class="invalid-feedback">
-                            @error('password') {{ $message }} @else Kata sandi wajib diisi. @enderror
-                        </div>
-                    </div>
-                </div>
+            <button type="submit" class="btn btn-submit w-100">Masuk</button>
+        </form>
 
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
-                    <label class="form-check-label small text-muted" for="remember">Ingat sesi saya di perangkat ini</label>
-                </div>
-
-                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-                    <i class="bi bi-box-arrow-in-right me-1"></i> Masuk ke Sistem
-                </button>
-            </form>
-
-            <div class="mt-4 pt-3 border-top">
-                <a class="small text-decoration-none d-flex justify-content-between align-items-center text-secondary" data-bs-toggle="collapse" href="#akunUjiCollapse" role="button" aria-expanded="false">
-                    <span><i class="bi bi-info-circle me-1"></i>Daftar Akun Uji Prototipe (Klik untuk isi cepat)</span>
-                    <i class="bi bi-chevron-down"></i>
-                </a>
-                <div class="collapse mt-2" id="akunUjiCollapse">
-                    <div class="list-group list-group-flush small border rounded">
-                        <button type="button" class="list-group-item list-group-item-action py-1 px-2 quick-fill" data-u="admin" data-p="Admin#2026">
-                            <strong>admin</strong> / <code>Admin#2026</code> <span class="badge text-bg-dark float-end">Admin</span>
-                        </button>
-                        <button type="button" class="list-group-item list-group-item-action py-1 px-2 quick-fill" data-u="dev1" data-p="Dev#2026">
-                            <strong>dev1</strong> / <code>Dev#2026</code> <span class="badge text-bg-info float-end">Developer 1</span>
-                        </button>
-                        <button type="button" class="list-group-item list-group-item-action py-1 px-2 quick-fill" data-u="dev2" data-p="Dev#2026">
-                            <strong>dev2</strong> / <code>Dev#2026</code> <span class="badge text-bg-info float-end">Developer 2</span>
-                        </button>
-                        <button type="button" class="list-group-item list-group-item-action py-1 px-2 quick-fill" data-u="operator.dinas" data-p="Operator#2026">
-                            <strong>operator.dinas</strong> / <code>Operator#2026</code> <span class="badge text-bg-secondary float-end">Dinas A</span>
-                        </button>
-                        <button type="button" class="list-group-item list-group-item-action py-1 px-2 quick-fill" data-u="operator.kecamatan" data-p="Operator#2026">
-                            <strong>operator.kecamatan</strong> / <code>Operator#2026</code> <span class="badge text-bg-secondary float-end">Kecamatan B</span>
-                        </button>
-                    </div>
+        <div class="mt-4 pt-3 border-top">
+            <a class="text-decoration-none text-muted d-flex justify-content-between align-items-center" style="font-size: 0.76rem;" data-bs-toggle="collapse" href="#akunUji" role="button" aria-expanded="false">
+                <span>Akun pengujian</span>
+                <span>Pilih ▾</span>
+            </a>
+            <div class="collapse mt-2" id="akunUji">
+                <div class="d-flex flex-column gap-1">
+                    <button type="button" class="demo-chip quick-fill" data-u="admin" data-p="Admin#2026">
+                        <span><strong>admin</strong> · Admin#2026</span>
+                        <span class="text-muted">Admin</span>
+                    </button>
+                    <button type="button" class="demo-chip quick-fill" data-u="dev1" data-p="Dev#2026">
+                        <span><strong>dev1</strong> · Dev#2026</span>
+                        <span class="text-muted">Developer</span>
+                    </button>
+                    <button type="button" class="demo-chip quick-fill" data-u="dev2" data-p="Dev#2026">
+                        <span><strong>dev2</strong> · Dev#2026</span>
+                        <span class="text-muted">Developer</span>
+                    </button>
+                    <button type="button" class="demo-chip quick-fill" data-u="operator.dinas" data-p="Operator#2026">
+                        <span><strong>operator.dinas</strong> · Operator#2026</span>
+                        <span class="text-muted">Dinas A</span>
+                    </button>
+                    <button type="button" class="demo-chip quick-fill" data-u="operator.kecamatan" data-p="Operator#2026">
+                        <span><strong>operator.kecamatan</strong> · Operator#2026</span>
+                        <span class="text-muted">Kecamatan B</span>
+                    </button>
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="mt-3 text-muted" style="font-size: 0.75rem;">
+        Diskominfo Kabupaten Lampung Utara
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.getElementById('togglePwd').addEventListener('click', function () {
             const input = document.getElementById('password');
-            const icon = document.getElementById('togglePwdIcon');
             const isPwd = input.type === 'password';
             input.type = isPwd ? 'text' : 'password';
-            icon.className = isPwd ? 'bi bi-eye-slash' : 'bi bi-eye';
+            this.textContent = isPwd ? 'Sembunyikan' : 'Tampilkan';
         });
 
         document.querySelectorAll('.quick-fill').forEach(function (btn) {

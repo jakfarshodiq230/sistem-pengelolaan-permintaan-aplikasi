@@ -1,115 +1,109 @@
 @extends('layouts.app')
 
-@section('title', 'Detail ' . $permintaan->nomor)
-@section('page_title', 'Detail Permintaan ' . $permintaan->nomor)
+@section('title', $permintaan->nomor)
+@section('page_title', 'Detail Permintaan')
 
 @section('content')
-<div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <a href="{{ route('permintaan.index') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar Permintaan
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a href="{{ route('permintaan.index') }}" class="text-decoration-none text-muted" style="font-size: 0.83rem;">
+        ← Kembali ke daftar permintaan
     </a>
 
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex gap-2">
         @can('update', $permintaan)
-            <a href="{{ route('permintaan.edit', $permintaan) }}" class="btn btn-warning btn-sm fw-semibold">
-                <i class="bi bi-pencil-square me-1"></i> Ubah Permintaan
+            <a href="{{ route('permintaan.edit', $permintaan) }}" class="btn btn-neutral btn-sm">
+                Ubah
             </a>
         @endcan
         @can('delete', $permintaan)
-            <form action="{{ route('permintaan.destroy', $permintaan) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus permintaan {{ $permintaan->nomor }}?');">
+            <form action="{{ route('permintaan.destroy', $permintaan) }}" method="POST" onsubmit="return confirm('Hapus permintaan {{ $permintaan->nomor }}?');">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn btn-outline-danger btn-sm">
-                    <i class="bi bi-trash me-1"></i> Hapus
+                <button type="submit" class="btn btn-neutral btn-sm text-danger">
+                    Hapus
                 </button>
             </form>
         @endcan
     </div>
 </div>
 
-<div id="ajaxActionAlert" class="alert d-none shadow-sm" role="alert"></div>
+<div id="ajaxActionAlert" class="alert d-none py-2 px-3 mb-3" role="alert"></div>
 
 <div class="row g-4">
-    <!-- Kolom Kiri: Informasi Utama, Lampiran, dan Riwayat Status -->
     <div class="col-12 col-lg-8">
-        <div class="card-clean p-3 p-md-4 mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 mb-3 border-bottom">
-                <div>
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                        <span class="badge text-bg-dark font-monospace">{{ $permintaan->nomor }}</span>
-                        <span class="badge text-bg-light border">{{ $permintaan->jenis_label }}</span>
-                        <span id="headerStatusBadge" class="badge text-bg-{{ $permintaan->status_badge }}">{{ $permintaan->status_label }}</span>
-                        <span id="headerPrioritasBadge" class="badge text-bg-{{ $permintaan->prioritas_badge }}">Prioritas: {{ $permintaan->prioritas_label }}</span>
-                    </div>
-                    <h2 class="h5 fw-bold text-dark mb-0 mt-2">{{ $permintaan->judul }}</h2>
+        <div class="panel p-3 p-md-4 mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="mono-code">{{ $permintaan->nomor }}</span>
+                <span class="tonal-badge st-{{ $permintaan->status }}">{{ $permintaan->status_label }}</span>
+                <span class="tonal-badge pr-{{ $permintaan->prioritas ?? 'belum' }}">Prioritas {{ strtolower($permintaan->prioritas_label) }}</span>
+                <span class="text-muted" style="font-size: 0.78rem;">· {{ $permintaan->jenis_label }}</span>
+            </div>
+
+            <h1 class="h5 fw-semibold mb-3">{{ $permintaan->judul }}</h1>
+
+            <div class="row g-3 py-3 border-top border-bottom" style="font-size: 0.84rem;">
+                <div class="col-6 col-sm-4">
+                    <div class="text-muted" style="font-size: 0.75rem;">Perangkat Daerah</div>
+                    <div class="fw-medium">{{ $permintaan->perangkatDaerah?->nama ?? '-' }}</div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="text-muted" style="font-size: 0.75rem;">Pemohon</div>
+                    <div class="fw-medium">{{ $permintaan->pemohon?->nama ?? '-' }}</div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="text-muted" style="font-size: 0.75rem;">Target Selesai</div>
+                    <div class="fw-medium">{{ $permintaan->target_tanggal?->format('d M Y') ?? '-' }}</div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="text-muted" style="font-size: 0.75rem;">Developer</div>
+                    <div class="fw-medium">{{ $permintaan->developer?->nama ?? 'Belum ditugaskan' }}</div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="text-muted" style="font-size: 0.75rem;">Diajukan</div>
+                    <div class="text-muted">{{ $permintaan->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="text-muted" style="font-size: 0.75rem;">Diperbarui</div>
+                    <div class="text-muted">{{ $permintaan->updated_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</div>
                 </div>
             </div>
 
-            <div class="row g-3 small mb-3">
-                <div class="col-12 col-sm-6">
-                    <div class="text-muted">Perangkat Daerah Pengusul</div>
-                    <div class="fw-semibold">{{ $permintaan->perangkatDaerah?->nama ?? '-' }}</div>
-                </div>
-                <div class="col-12 col-sm-6">
-                    <div class="text-muted">Operator Pemohon</div>
-                    <div class="fw-semibold">{{ $permintaan->pemohon?->nama ?? '-' }}</div>
-                </div>
-                <div class="col-12 col-sm-6">
-                    <div class="text-muted">Target Waktu Penyelesaian</div>
-                    <div class="fw-semibold">{{ $permintaan->target_tanggal?->format('d F Y') ?? '-' }}</div>
-                </div>
-                <div class="col-12 col-sm-6">
-                    <div class="text-muted">Developer yang Ditugaskan</div>
-                    <div class="fw-semibold" id="infoDeveloperName">{{ $permintaan->developer?->nama ?? 'Belum Ditugaskan' }}</div>
-                </div>
-                <div class="col-12 col-sm-6">
-                    <div class="text-muted">Tanggal Diajukan</div>
-                    <div>{{ $permintaan->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</div>
-                </div>
-                <div class="col-12 col-sm-6">
-                    <div class="text-muted">Pembaruan Terakhir</div>
-                    <div>{{ $permintaan->updated_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</div>
-                </div>
-            </div>
-
-            <div class="pt-3 border-top">
-                <h3 class="h6 fw-bold mb-2">Deskripsi Kebutuhan</h3>
-                <div class="p-3 bg-light rounded border small" style="line-height: 1.65;">
+            <div class="pt-3">
+                <div class="text-muted fw-medium mb-2" style="font-size: 0.78rem;">Deskripsi Kebutuhan</div>
+                <div style="font-size: 0.88rem; line-height: 1.7; color: #27272a;">
                     {!! nl2br(e($permintaan->deskripsi)) !!}
                 </div>
             </div>
 
             @if($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan)
-                <div class="alert alert-danger mt-3 mb-0 small">
-                    <div class="fw-bold mb-1"><i class="bi bi-x-octagon-fill me-1"></i>Alasan Penolakan:</div>
-                    {{ $permintaan->alasan_penolakan }}
+                <div class="mt-3 p-3 rounded-2" style="background: #fef2f2; border: 1px solid #fecaca; font-size: 0.84rem;">
+                    <div class="fw-semibold text-danger mb-1">Alasan Penolakan</div>
+                    <div style="color: #7f1d1d;">{{ $permintaan->alasan_penolakan }}</div>
                 </div>
             @endif
 
             @if($permintaan->status === 'selesai' && $permintaan->catatan_penyelesaian)
-                <div class="alert alert-success mt-3 mb-0 small">
-                    <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Catatan Penyelesaian:</div>
-                    {{ $permintaan->catatan_penyelesaian }}
+                <div class="mt-3 p-3 rounded-2" style="background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 0.84rem;">
+                    <div class="fw-semibold text-success mb-1">Catatan Penyelesaian</div>
+                    <div style="color: #064e3b;">{{ $permintaan->catatan_penyelesaian }}</div>
                 </div>
             @endif
         </div>
 
-        <!-- Lampiran Pendukung -->
-        <div class="card-clean p-3 p-md-4 mb-4">
-            <h3 class="h6 fw-bold mb-3"><i class="bi bi-paperclip text-primary me-2"></i>Lampiran Pendukung ({{ $permintaan->lampiran->count() }})</h3>
+        <div class="panel p-3 p-md-4 mb-3">
+            <h2 class="h6 fw-semibold mb-3">Lampiran ({{ $permintaan->lampiran->count() }})</h2>
             @if($permintaan->lampiran->isEmpty())
-                <p class="text-muted small mb-0">Tidak ada berkas lampiran pada permintaan ini.</p>
+                <p class="text-muted mb-0" style="font-size: 0.83rem;">Tidak ada lampiran pada pengajuan ini.</p>
             @else
-                <div class="list-group">
+                <div class="border rounded-2">
                     @foreach($permintaan->lampiran as $lamp)
-                        <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
-                            <div class="small">
-                                <i class="bi {{ str_contains($lamp->tipe, 'pdf') ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary' }} fs-5 align-middle me-2"></i>
-                                <span class="fw-semibold">{{ $lamp->nama_file }}</span>
-                                <span class="text-muted ms-1">({{ $lamp->ukuran_format }} • {{ $lamp->tipe }})</span>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 {{ !$loop->last ? 'border-bottom' : '' }}">
+                            <div style="font-size: 0.84rem;">
+                                <span class="fw-medium text-dark">{{ $lamp->nama_file }}</span>
+                                <span class="text-muted ms-1" style="font-size: 0.76rem;">{{ $lamp->ukuran_format }}</span>
                             </div>
-                            <a href="{{ route('permintaan.lampiran', [$permintaan, $lamp]) }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-download me-1"></i> Unduh
+                            <a href="{{ route('permintaan.lampiran', [$permintaan, $lamp]) }}" class="btn btn-neutral btn-sm">
+                                Unduh
                             </a>
                         </div>
                     @endforeach
@@ -117,35 +111,34 @@
             @endif
         </div>
 
-        <!-- Riwayat Status (Bagian 2 & 3.4) -->
-        <div class="card-clean p-3 p-md-4">
-            <h3 class="h6 fw-bold mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Riwayat Perubahan Status & Progres</h3>
-            <div class="timeline" id="timelineContainer">
+        <div class="panel p-3 p-md-4">
+            <h2 class="h6 fw-semibold mb-3">Riwayat Status</h2>
+            <div class="history-list" id="timelineContainer">
                 @foreach($permintaan->riwayatStatus as $riwayat)
-                    <div class="timeline-item">
-                        <div class="timeline-dot"></div>
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
-                            <div class="small fw-bold">
+                    <div class="history-item">
+                        <div class="history-marker"></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                            <div style="font-size: 0.84rem;">
                                 @if($riwayat->status_dari === $riwayat->status_ke)
-                                    <span class="badge text-bg-warning">Catatan Progres ({{ $riwayat->status_ke_label }})</span>
+                                    <span class="fw-semibold text-dark">Catatan progres</span>
+                                    <span class="text-muted">({{ $riwayat->status_ke_label }})</span>
                                 @else
                                     <span class="text-muted">{{ $riwayat->status_dari_label }}</span>
-                                    <i class="bi bi-arrow-right mx-1 text-primary"></i>
-                                    <span class="badge text-bg-{{ \App\Models\Permintaan::STATUS_BADGES[$riwayat->status_ke] ?? 'secondary' }}">
-                                        {{ $riwayat->status_ke_label }}
-                                    </span>
+                                    <span class="mx-1 text-muted">→</span>
+                                    <span class="fw-semibold text-dark">{{ $riwayat->status_ke_label }}</span>
                                 @endif
                             </div>
-                            <small class="text-muted">{{ $riwayat->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</small>
+                            <span class="text-muted" style="font-size: 0.75rem;">
+                                {{ $riwayat->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                            </span>
                         </div>
-                        <div class="small text-secondary mb-1">
-                            Oleh: <strong>{{ $riwayat->user?->nama ?? '-' }}</strong>
-                            @if($riwayat->user)
-                                ({{ $riwayat->user->peran_label }})
-                            @endif
+                        <div class="text-muted" style="font-size: 0.77rem;">
+                            {{ $riwayat->user?->nama ?? '-' }}@if($riwayat->user) · {{ $riwayat->user->peran_label }}@endif
                         </div>
                         @if($riwayat->catatan)
-                            <div class="p-2 bg-light border rounded small text-dark">{{ $riwayat->catatan }}</div>
+                            <div class="mt-2 px-3 py-2 rounded-2 bg-light border text-dark" style="font-size: 0.83rem;">
+                                {{ $riwayat->catatan }}
+                            </div>
                         @endif
                     </div>
                 @endforeach
@@ -153,141 +146,121 @@
         </div>
     </div>
 
-    <!-- Kolom Kanan: Panel Tindakan Sesuai Peran & Status (Bagian 3.1 & 3.2) -->
     <div class="col-12 col-lg-4">
-        <div class="card-clean p-3 p-md-4 sticky-lg-top" style="top: 4.5rem;">
-            <h3 class="h6 fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>Tindakan Permintaan</h3>
+        <div class="panel p-3 p-md-4 sticky-lg-top" style="top: 4.5rem;">
+            <h2 class="h6 fw-semibold mb-3">Tindak Lanjut</h2>
 
-            {{-- ADMIN: Status DIAJUKAN -> Diverifikasi atau Ditolak --}}
             @if($user->isAdmin() && $permintaan->status === 'diajukan')
-                <div class="mb-4 pb-3 border-bottom">
-                    <h4 class="small fw-bold text-success mb-2"><i class="bi bi-check2-circle me-1"></i>Verifikasi Permintaan</h4>
+                <div class="pb-3 mb-3 border-bottom">
+                    <div class="fw-medium mb-2" style="font-size: 0.83rem;">Verifikasi Usulan</div>
                     <form action="{{ route('permintaan.status', $permintaan) }}" method="POST" class="js-ajax-status-form">
                         @csrf
                         <input type="hidden" name="status" value="diverifikasi">
                         <div class="mb-2">
-                            <label class="form-label small">Catatan Verifikasi (Opsional)</label>
-                            <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Contoh: Berkas dan deskripsi kebutuhan lengkap."></textarea>
+                            <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Catatan verifikasi (opsional)"></textarea>
                         </div>
-                        <button type="submit" class="btn btn-info text-white btn-sm w-100 fw-semibold">
-                            <i class="bi bi-patch-check me-1"></i> Ubah ke Diverifikasi
-                        </button>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Tandai Diverifikasi</button>
                     </form>
                 </div>
 
                 <div>
-                    <h4 class="small fw-bold text-danger mb-2"><i class="bi bi-x-circle me-1"></i>Tolak Permintaan</h4>
+                    <div class="fw-medium text-danger mb-2" style="font-size: 0.83rem;">Tolak Usulan</div>
                     <form action="{{ route('permintaan.status', $permintaan) }}" method="POST" class="js-ajax-status-form">
                         @csrf
                         <input type="hidden" name="status" value="ditolak">
                         <div class="mb-2">
-                            <label class="form-label small">Alasan Penolakan <span class="text-danger">*</span></label>
-                            <textarea name="alasan_penolakan" rows="3" required class="form-control form-control-sm" placeholder="Wajib diisi alasan penolakan yang jelas..."></textarea>
+                            <textarea name="alasan_penolakan" rows="3" required class="form-control form-control-sm" placeholder="Tuliskan alasan penolakan (wajib)..."></textarea>
                         </div>
-                        <button type="submit" class="btn btn-outline-danger btn-sm w-100 fw-semibold">
-                            <i class="bi bi-x-octagon me-1"></i> Tolak Permintaan
-                        </button>
+                        <button type="submit" class="btn btn-neutral btn-sm text-danger w-100">Tolak Permintaan</button>
                     </form>
                 </div>
 
-            {{-- ADMIN: Status DIVERIFIKASI -> Disetujui (Wajib Prioritas & Developer) --}}
             @elseif($user->isAdmin() && $permintaan->status === 'diverifikasi')
                 <form action="{{ route('permintaan.status', $permintaan) }}" method="POST" class="js-ajax-status-form">
                     @csrf
                     <input type="hidden" name="status" value="disetujui">
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Tetapkan Prioritas <span class="text-danger">*</span></label>
+                        <label class="form-label">Prioritas <span class="text-danger">*</span></label>
                         <select name="prioritas" required class="form-select form-select-sm">
-                            <option value="">-- Pilih Prioritas --</option>
-                            <option value="tinggi">Tinggi (Mendesak)</option>
+                            <option value="">Pilih prioritas</option>
+                            <option value="tinggi">Tinggi</option>
                             <option value="sedang">Sedang</option>
                             <option value="rendah">Rendah</option>
                         </select>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Tugaskan Developer <span class="text-danger">*</span></label>
+                        <label class="form-label">Developer <span class="text-danger">*</span></label>
                         <select name="developer_id" required class="form-select form-select-sm">
-                            <option value="">-- Pilih Developer --</option>
+                            <option value="">Pilih developer</option>
                             @foreach($developers as $dev)
-                                <option value="{{ $dev->id }}">{{ $dev->nama }} ({{ $dev->username }})</option>
+                                <option value="{{ $dev->id }}">{{ $dev->nama }}</option>
                             @endforeach
                         </select>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Catatan Persetujuan / Penugasan</label>
-                        <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Instruksi tambahan untuk developer (opsional)..."></textarea>
+                        <label class="form-label">Catatan Penugasan</label>
+                        <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Arahan teknis singkat (opsional)"></textarea>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
-                        <i class="bi bi-person-check me-1"></i> Setujui & Tugaskan Developer
-                    </button>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Setujui & Tugaskan</button>
                 </form>
 
-            {{-- DEVELOPER YANG DITUGASKAN: Status DISETUJUI -> Dikerjakan --}}
             @elseif($user->isDeveloper() && (int) $permintaan->developer_id === (int) $user->id && $permintaan->status === 'disetujui')
-                <p class="small text-muted">Permintaan ini telah disetujui dan ditugaskan kepada Anda. Klik tombol di bawah saat mulai mengerjakan.</p>
+                <p class="text-muted mb-3" style="font-size: 0.82rem;">
+                    Usulan ini telah disetujui dan ditugaskan kepada Anda.
+                </p>
                 <form action="{{ route('permintaan.status', $permintaan) }}" method="POST" class="js-ajax-status-form">
                     @csrf
                     <input type="hidden" name="status" value="dikerjakan">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Catatan Awal Pengerjaan (Opsional)</label>
-                        <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Contoh: Mulai menyiapkan repositori dan desain skema modul."></textarea>
+                    <div class="mb-2">
+                        <textarea name="catatan" rows="2" class="form-control form-control-sm" placeholder="Catatan awal pengerjaan (opsional)"></textarea>
                     </div>
-                    <button type="submit" class="btn btn-warning btn-sm w-100 fw-semibold">
-                        <i class="bi bi-play-circle me-1"></i> Mulai Kerjakan (Status: Dikerjakan)
-                    </button>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Mulai Kerjakan</button>
                 </form>
 
-            {{-- DEVELOPER YANG DITUGASKAN: Status DIKERJAKAN -> Tambah Progres (AJAX tanpa reload) atau Selesai --}}
             @elseif($user->isDeveloper() && (int) $permintaan->developer_id === (int) $user->id && $permintaan->status === 'dikerjakan')
-                <div class="mb-4 pb-3 border-bottom">
-                    <h4 class="small fw-bold text-dark mb-2"><i class="bi bi-journal-plus text-warning me-1"></i>Tambah Catatan Progres (AJAX)</h4>
+                <div class="pb-3 mb-3 border-bottom">
+                    <div class="fw-medium mb-2" style="font-size: 0.83rem;">Catatan Progres</div>
                     <form action="{{ route('permintaan.progres', $permintaan) }}" method="POST" id="formProgresAjax">
                         @csrf
                         <div class="mb-2">
-                            <textarea name="catatan" id="inputCatatanProgres" rows="3" required minlength="3" class="form-control form-control-sm" placeholder="Tuliskan perkembangan pengerjaan saat ini..."></textarea>
+                            <textarea name="catatan" id="inputCatatanProgres" rows="3" required minlength="3" class="form-control form-control-sm" placeholder="Catat perkembangan pengerjaan..."></textarea>
                         </div>
-                        <button type="submit" class="btn btn-outline-dark btn-sm w-100 fw-semibold" id="btnSimpanProgres">
-                            <i class="bi bi-plus-circle me-1"></i> Simpan Catatan Progres
-                        </button>
+                        <button type="submit" class="btn btn-neutral btn-sm w-100" id="btnSimpanProgres">Simpan Progres</button>
                     </form>
                 </div>
 
                 <div>
-                    <h4 class="small fw-bold text-success mb-2"><i class="bi bi-check2-all me-1"></i>Serahkan & Tandai Selesai</h4>
+                    <div class="fw-medium mb-2" style="font-size: 0.83rem;">Penyelesaian Pekerjaan</div>
                     <form action="{{ route('permintaan.status', $permintaan) }}" method="POST" class="js-ajax-status-form">
                         @csrf
                         <input type="hidden" name="status" value="selesai">
                         <div class="mb-2">
-                            <label class="form-label small">Catatan Penyelesaian <span class="text-danger">*</span></label>
-                            <textarea name="catatan_penyelesaian" rows="3" required class="form-control form-control-sm" placeholder="Wajib diisi ringkasan hasil pekerjaan / tautan rilis..."></textarea>
+                            <textarea name="catatan_penyelesaian" rows="3" required class="form-control form-control-sm" placeholder="Ringkasan hasil pekerjaan yang diserahkan (wajib)..."></textarea>
                         </div>
-                        <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
-                            <i class="bi bi-check-circle me-1"></i> Tandai Selesai
-                        </button>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Tandai Selesai</button>
                     </form>
                 </div>
 
             @else
-                <div class="p-3 bg-light rounded border small text-muted">
-                    <i class="bi bi-info-circle text-primary me-1"></i>
+                <p class="text-muted mb-0" style="font-size: 0.82rem; line-height: 1.6;">
                     @if($permintaan->status === 'selesai')
-                        Permintaan ini telah <strong>Selesai</strong> dikerjakan dan ditutup.
+                        Pekerjaan telah diselesaikan dan diserahterimakan.
                     @elseif($permintaan->status === 'ditolak')
-                        Permintaan ini berstatus <strong>Ditolak</strong> dan tidak memerlukan tindakan lanjutan.
+                        Pengajuan ini telah ditutup dengan status ditolak.
                     @elseif($user->isOperator() && $permintaan->status === 'diajukan')
-                        Permintaan sedang menunggu verifikasi dari <strong>Admin Diskominfo</strong>. Selama masih berstatus <em>Diajukan</em>, pemohon dapat mengubah atau menghapusnya.
+                        Menunggu pemeriksaan awal oleh Admin Diskominfo. Anda masih dapat mengubah atau membatalkan pengajuan ini.
                     @elseif($user->isOperator())
-                        Permintaan sedang diproses pada tahap <strong>{{ $permintaan->status_label }}</strong>. Pantau perkembangan pada riwayat status.
+                        Permintaan sedang berada pada tahap <strong>{{ strtolower($permintaan->status_label) }}</strong>.
                     @elseif($user->isAdmin() && in_array($permintaan->status, ['disetujui', 'dikerjakan']))
-                        Permintaan sedang ditangani oleh developer <strong>{{ $permintaan->developer?->nama }}</strong>.
+                        Sedang dikerjakan oleh {{ $permintaan->developer?->nama }}.
                     @else
-                        Tidak ada aksi perubahan status yang tersedia untuk peran Anda pada status saat ini.
+                        Tidak ada tindakan perubahan status untuk akun Anda pada tahap ini.
                     @endif
-                </div>
+                </p>
             @endif
         </div>
     </div>
@@ -305,7 +278,6 @@
             .replace(/'/g, '&#039;');
     }
 
-    // 1. Fetch API tanpa reload halaman untuk Catatan Progres Developer
     const formProgres = document.getElementById('formProgresAjax');
     if (formProgres) {
         formProgres.addEventListener('submit', async function (e) {
@@ -336,24 +308,26 @@
                 }
 
                 const timeline = document.getElementById('timelineContainer');
-                const itemHtml = `
-                    <div class="timeline-item">
-                        <div class="timeline-dot"></div>
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
-                            <div class="small fw-bold"><span class="badge text-bg-warning">Catatan Progres (Dikerjakan)</span></div>
-                            <small class="text-muted">${escapeHtml(json.data.waktu)}</small>
+                timeline.insertAdjacentHTML('beforeend', `
+                    <div class="history-item">
+                        <div class="history-marker"></div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                            <div style="font-size: 0.84rem;">
+                                <span class="fw-semibold text-dark">Catatan progres</span>
+                                <span class="text-muted">(Dikerjakan)</span>
+                            </div>
+                            <span class="text-muted" style="font-size: 0.75rem;">${escapeHtml(json.data.waktu)}</span>
                         </div>
-                        <div class="small text-secondary mb-1">Oleh: <strong>${escapeHtml(json.data.oleh)}</strong> (Developer)</div>
-                        <div class="p-2 bg-light border rounded small text-dark">${escapeHtml(json.data.catatan)}</div>
+                        <div class="text-muted" style="font-size: 0.77rem;">${escapeHtml(json.data.oleh)} · Developer</div>
+                        <div class="mt-2 px-3 py-2 rounded-2 bg-light border text-dark" style="font-size: 0.83rem;">${escapeHtml(json.data.catatan)}</div>
                     </div>
-                `;
-                timeline.insertAdjacentHTML('beforeend', itemHtml);
+                `);
                 input.value = '';
 
-                alertBox.className = 'alert alert-success shadow-sm small';
+                alertBox.className = 'alert alert-light border py-2 px-3 mb-3';
                 alertBox.textContent = json.message;
             } catch (err) {
-                alertBox.className = 'alert alert-danger shadow-sm small';
+                alertBox.className = 'alert alert-danger border-0 py-2 px-3 mb-3';
                 alertBox.textContent = err.message;
             } finally {
                 btn.disabled = false;
@@ -361,15 +335,13 @@
         });
     }
 
-    // 2. Fetch API untuk Perubahan Status dengan umpan balik galat validasi instan tanpa kehilangan input
     document.querySelectorAll('.js-ajax-status-form').forEach(function (formEl) {
         formEl.addEventListener('submit', async function (e) {
             e.preventDefault();
             const alertBox = document.getElementById('ajaxActionAlert');
             const submitBtn = formEl.querySelector('button[type="submit"]');
             const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const formData = new FormData(formEl);
-            const payload = Object.fromEntries(formData.entries());
+            const payload = Object.fromEntries(new FormData(formEl).entries());
 
             submitBtn.disabled = true;
             alertBox.className = 'alert d-none';
@@ -391,11 +363,11 @@
                     throw new Error(json.message || 'Perubahan status ditolak oleh server.');
                 }
 
-                alertBox.className = 'alert alert-success shadow-sm small';
-                alertBox.textContent = json.message + ' Memperbarui tampilan...';
-                setTimeout(() => window.location.reload(), 450);
+                alertBox.className = 'alert alert-light border py-2 px-3 mb-3';
+                alertBox.textContent = json.message;
+                setTimeout(() => window.location.reload(), 350);
             } catch (err) {
-                alertBox.className = 'alert alert-danger shadow-sm small';
+                alertBox.className = 'alert alert-danger border-0 py-2 px-3 mb-3';
                 alertBox.textContent = err.message;
                 submitBtn.disabled = false;
             }
