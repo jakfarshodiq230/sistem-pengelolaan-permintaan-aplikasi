@@ -1,0 +1,48 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Dokumen soal seleksi lokal (tidak ikut ke repositori)
+*.docx
+
+# Environment & Secrets (WAJIB TIDAK DI-COMMIT)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+
+# Backend dependencies & runtime files
+backend/vendor/
+backend/node_modules/
+backend/storage/*.key
+backend/storage/logs/*.log
+backend/storage/framework/cache/data/*
+!backend/storage/framework/cache/data/.gitignore
+backend/storage/framework/sessions/*
+!backend/storage/framework/sessions/.gitignore
+backend/storage/framework/views/*.php
+backend/storage/app/public/lampiran/*
+!backend/storage/app/public/lampiran/.gitignore
+backend/public/storage
+
+# Mobile dependencies & large build artifacts
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/ios/
+
+# Release folder: izinkan file APK di /release
+!release/
+!release/*.apk
