@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "SIPP-APP Diskominfo",
+    "slug": "sipp-app-diskominfo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0f2942"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "id.go.lampungutara.diskominfo.permintaan"
+    },
+    "android": {
+      "package": "id.go.lampungutara.diskominfo.permintaan",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0f2942"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "buildToolsVersion": "35.0.0",
+            "minSdkVersion": 24,
+            "usesCleartextTraffic": true,
+            "newArchEnabled": false
+          }
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
