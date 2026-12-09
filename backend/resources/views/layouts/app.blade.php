@@ -387,8 +387,7 @@
         }
 
         /* Inputs */
-        .form-control,
-        .form-select {
+        .form-control {
             border-color: var(--border-input);
             border-radius: 7px;
             font-size: 0.875rem;
@@ -396,10 +395,25 @@
             color: var(--text-main);
         }
 
-        .form-control-sm,
-        .form-select-sm {
+        .form-select {
+            border-color: var(--border-input);
+            border-radius: 7px;
+            font-size: 0.875rem;
+            padding: 0.48rem 2.25rem 0.48rem 0.75rem;
+            background-position: right 0.65rem center;
+            color: var(--text-main);
+        }
+
+        .form-control-sm {
             font-size: 0.82rem;
             padding: 0.36rem 0.65rem;
+            border-radius: 6px;
+        }
+
+        .form-select-sm {
+            font-size: 0.82rem;
+            padding: 0.36rem 2.1rem 0.36rem 0.65rem;
+            background-position: right 0.55rem center;
             border-radius: 6px;
         }
 
@@ -480,11 +494,31 @@
             border-bottom: none;
         }
 
-        .dataTables_wrapper .dataTables_filter input,
+        .dataTables_wrapper .dataTables_length label,
+        .dataTables_wrapper .dataTables_filter label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0;
+        }
+
+        .dataTables_wrapper .dataTables_filter input {
+            border: 1px solid var(--border-input);
+            border-radius: 6px;
+            padding: 0.32rem 0.65rem;
+            font-size: 0.82rem;
+            margin-left: 0 !important;
+        }
+
         .dataTables_wrapper .dataTables_length select {
             border: 1px solid var(--border-input);
             border-radius: 6px;
-            padding: 0.28rem 0.55rem;
+            padding: 0.32rem 2.1rem 0.32rem 0.65rem !important;
+            background-position: right 0.55rem center !important;
+            min-width: 68px;
+            width: auto !important;
             font-size: 0.82rem;
         }
 
@@ -589,6 +623,7 @@
     @stack('styles')
 </head>
 <body>
+    @include('layouts.partials.page-loader')
     @php
         $authUser = auth()->user();
     @endphp

@@ -35,13 +35,18 @@ backend/public/storage
 # Mobile dependencies & large build artifacts
 mobile/node_modules/
 mobile/.expo/
+mobile/.claude/
+mobile/AGENTS.md
+mobile/CLAUDE.md
 mobile/dist/
 mobile/web-build/
-mobile/android/.gradle/
-mobile/android/build/
-mobile/android/app/build/
-mobile/android/local.properties
+mobile/android/
 mobile/ios/
+
+# Postman Desktop local sync cache (keep docs/postman_collection.json tracked)
+docs/.postman/
+docs/postman/
+docs/SIPP-APP*
 
 # Release folder: izinkan file APK di /release
 !release/

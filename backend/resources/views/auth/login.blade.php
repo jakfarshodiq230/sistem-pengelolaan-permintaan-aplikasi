@@ -94,6 +94,7 @@
     </style>
 </head>
 <body>
+    @include('layouts.partials.page-loader')
     <div class="auth-box">
         <div class="mb-4">
             <img src="{{ asset('logo-full.png') }}" alt="Diskominfo Lampung Utara" style="height: 76px; width: auto; object-fit: contain;" class="mb-3 d-block">
