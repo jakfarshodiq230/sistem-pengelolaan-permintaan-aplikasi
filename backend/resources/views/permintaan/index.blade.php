@@ -7,12 +7,12 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
         <h1 class="h5 fw-semibold mb-1">Daftar Permintaan</h1>
-        <p class="text-muted mb-0" style="font-size: 0.83rem;">Telusuri dan saring pengajuan pengembangan aplikasi.</p>
+        <p class="text-muted mb-0" style="font-size: 0.83rem;">Telusuri dan saring pengajuan pengembangan aplikasi secara bertahap.</p>
     </div>
 
     <div class="d-flex align-items-center gap-2">
         <span id="ajaxLoadingBadge" class="text-muted d-none" style="font-size: 0.78rem;">
-            <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memperbarui...
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memuat...
         </span>
         @if($user->isOperator())
             <a href="{{ route('permintaan.create') }}" class="btn btn-primary">
@@ -95,31 +95,7 @@
                     <th></th>
                 </tr>
             </thead>
-            <tbody>
-                @foreach($items as $item)
-                    <tr>
-                        <td><span class="mono-code">{{ $item->nomor }}</span></td>
-                        <td>
-                            <a href="{{ route('permintaan.show', $item) }}" class="text-decoration-none text-dark fw-medium">
-                                {{ $item->judul }}
-                            </a>
-                            <div class="text-muted" style="font-size: 0.76rem;">{{ $item->jenis_label }}</div>
-                        </td>
-                        <td class="text-muted">{{ $item->perangkatDaerah?->nama ?? '-' }}</td>
-                        <td><span class="tonal-badge pr-{{ $item->prioritas ?? 'belum' }}">{{ $item->prioritas_label }}</span></td>
-                        <td><span class="tonal-badge st-{{ $item->status }}">{{ $item->status_label }}</span></td>
-                        <td class="text-muted" style="font-size: 0.82rem;">{{ $item->developer?->nama ?? '—' }}</td>
-                        <td class="text-muted text-nowrap" style="font-size: 0.8rem;">{{ $item->target_tanggal?->format('d/m/Y') ?? '-' }}</td>
-                        <td class="text-muted text-nowrap" style="font-size: 0.8rem;">{{ $item->updated_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
-                        <td class="text-end text-nowrap">
-                            <a href="{{ route('permintaan.show', $item) }}" class="btn btn-neutral btn-sm">Buka</a>
-                            @can('update', $item)
-                                <a href="{{ route('permintaan.edit', $item) }}" class="btn btn-neutral btn-sm">Ubah</a>
-                            @endcan
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
+            <tbody></tbody>
         </table>
     </div>
 </div>
@@ -138,11 +114,128 @@
     }
 
     $(document).ready(function () {
+        const loadingBadge = document.getElementById('ajaxLoadingBadge');
+        const errorAlert = document.getElementById('ajaxErrorAlert');
+
+        // Server-Side DataTables dengan Fetch API (hanya query LIMIT/OFFSET per halaman ke MySQL)
         const dt = $('#tabelPermintaan').DataTable({
-            responsive: false,
+            processing: true,
+            serverSide: true,
+            searchDelay: 350,
             order: [[7, 'desc']],
             pageLength: 10,
+            ajax: async function (dtParams, callback) {
+                loadingBadge.classList.remove('d-none');
+                errorAlert.classList.add('d-none');
+
+                const query = new URLSearchParams();
+                query.set('draw', dtParams.draw);
+                query.set('start', dtParams.start);
+                query.set('length', dtParams.length);
+                if (dtParams.search && dtParams.search.value) {
+                    query.set('search[value]', dtParams.search.value);
+                }
+                if (dtParams.order && dtParams.order.length > 0) {
+                    query.set('order[0][column]', dtParams.order[0].column);
+                    query.set('order[0][dir]', dtParams.order[0].dir);
+                }
+
+                const st = document.getElementById('filterStatus')?.value || '';
+                const pr = document.getElementById('filterPrioritas')?.value || '';
+                const jn = document.getElementById('filterJenis')?.value || '';
+                const opd = document.getElementById('filterOpd')?.value || '';
+
+                if (st) query.set('status', st);
+                if (pr) query.set('prioritas', pr);
+                if (jn) query.set('jenis', jn);
+                if (opd) query.set('perangkat_daerah_id', opd);
+
+                try {
+                    const res = await fetch(`{{ route('permintaan.data') }}?${query.toString()}`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.success) {
+                        throw new Error(json.message || 'Gagal memuat data permintaan.');
+                    }
+                    callback(json);
+                } catch (err) {
+                    errorAlert.textContent = err.message || 'Terjadi kendala jaringan saat mengambil data.';
+                    errorAlert.classList.remove('d-none');
+                    callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                } finally {
+                    loadingBadge.classList.add('d-none');
+                }
+            },
+            columns: [
+                {
+                    data: 'nomor',
+                    render: function (val) {
+                        return `<span class="mono-code">${escapeHtml(val)}</span>`;
+                    }
+                },
+                {
+                    data: 'judul',
+                    render: function (val, _type, row) {
+                        return `<a href="${escapeHtml(row.detail_url)}" class="text-decoration-none text-dark fw-medium">${escapeHtml(val)}</a>` +
+                            `<div class="text-muted" style="font-size:0.76rem;">${escapeHtml(row.jenis_label)}</div>`;
+                    }
+                },
+                {
+                    data: 'perangkat_daerah',
+                    render: function (val) {
+                        return `<span class="text-muted">${escapeHtml(val)}</span>`;
+                    }
+                },
+                {
+                    data: 'prioritas_label',
+                    render: function (val, _type, row) {
+                        const prioKey = row.prioritas ? escapeHtml(row.prioritas) : 'belum';
+                        return `<span class="tonal-badge pr-${prioKey}">${escapeHtml(val)}</span>`;
+                    }
+                },
+                {
+                    data: 'status_label',
+                    render: function (val, _type, row) {
+                        return `<span class="tonal-badge st-${escapeHtml(row.status)}">${escapeHtml(val)}</span>`;
+                    }
+                },
+                {
+                    data: 'developer',
+                    render: function (val) {
+                        return `<span class="text-muted" style="font-size:0.82rem;">${escapeHtml(val === '-' ? '—' : val)}</span>`;
+                    }
+                },
+                {
+                    data: 'target_tanggal',
+                    render: function (val) {
+                        return `<span class="text-muted text-nowrap" style="font-size:0.8rem;">${escapeHtml(val)}</span>`;
+                    }
+                },
+                {
+                    data: 'updated_at',
+                    render: function (val) {
+                        return `<span class="text-muted text-nowrap" style="font-size:0.8rem;">${escapeHtml(val)}</span>`;
+                    }
+                },
+                {
+                    data: null,
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-end text-nowrap',
+                    render: function (_val, _type, row) {
+                        const editBtn = row.can_edit
+                            ? ` <a href="${escapeHtml(row.edit_url)}" class="btn btn-neutral btn-sm">Ubah</a>`
+                            : '';
+                        return `<a href="${escapeHtml(row.detail_url)}" class="btn btn-neutral btn-sm">Buka</a>${editBtn}`;
+                    }
+                }
+            ],
             language: {
+                processing: 'Memuat data...',
                 search: 'Cari:',
                 lengthMenu: '_MENU_ baris',
                 info: '_START_–_END_ dari _TOTAL_ data',
@@ -158,70 +251,13 @@
             }
         });
 
-        const loadingBadge = document.getElementById('ajaxLoadingBadge');
-        const errorAlert = document.getElementById('ajaxErrorAlert');
-
-        async function muatDataViaFetch() {
-            const params = new URLSearchParams();
-            const st = document.getElementById('filterStatus')?.value || '';
-            const pr = document.getElementById('filterPrioritas')?.value || '';
-            const jn = document.getElementById('filterJenis')?.value || '';
-            const opd = document.getElementById('filterOpd')?.value || '';
-
-            if (st) params.set('status', st);
-            if (pr) params.set('prioritas', pr);
-            if (jn) params.set('jenis', jn);
-            if (opd) params.set('perangkat_daerah_id', opd);
-
-            loadingBadge.classList.remove('d-none');
-            errorAlert.classList.add('d-none');
-
-            try {
-                const res = await fetch(`{{ route('permintaan.data') }}?${params.toString()}`, {
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                });
-
-                const json = await res.json();
-                if (!res.ok || !json.success) {
-                    throw new Error(json.message || 'Gagal memuat data permintaan.');
-                }
-
-                dt.clear();
-
-                json.data.forEach(function (row) {
-                    const prioKey = row.prioritas ? escapeHtml(row.prioritas) : 'belum';
-                    const editBtn = row.can_edit
-                        ? ` <a href="${escapeHtml(row.edit_url)}" class="btn btn-neutral btn-sm">Ubah</a>`
-                        : '';
-
-                    dt.row.add([
-                        `<span class="mono-code">${escapeHtml(row.nomor)}</span>`,
-                        `<a href="${escapeHtml(row.detail_url)}" class="text-decoration-none text-dark fw-medium">${escapeHtml(row.judul)}</a><div class="text-muted" style="font-size:0.76rem;">${escapeHtml(row.jenis_label)}</div>`,
-                        `<span class="text-muted">${escapeHtml(row.perangkat_daerah)}</span>`,
-                        `<span class="tonal-badge pr-${prioKey}">${escapeHtml(row.prioritas_label)}</span>`,
-                        `<span class="tonal-badge st-${escapeHtml(row.status)}">${escapeHtml(row.status_label)}</span>`,
-                        `<span class="text-muted" style="font-size:0.82rem;">${escapeHtml(row.developer === '-' ? '—' : row.developer)}</span>`,
-                        `<span class="text-muted text-nowrap" style="font-size:0.8rem;">${escapeHtml(row.target_tanggal)}</span>`,
-                        `<span class="text-muted text-nowrap" style="font-size:0.8rem;">${escapeHtml(row.updated_at)}</span>`,
-                        `<div class="text-end text-nowrap"><a href="${escapeHtml(row.detail_url)}" class="btn btn-neutral btn-sm">Buka</a>${editBtn}</div>`
-                    ]);
-                });
-
-                dt.draw();
-            } catch (err) {
-                errorAlert.textContent = err.message || 'Terjadi kendala saat memperbarui tabel.';
-                errorAlert.classList.remove('d-none');
-            } finally {
-                loadingBadge.classList.add('d-none');
-            }
-        }
-
         ['filterStatus', 'filterPrioritas', 'filterJenis', 'filterOpd'].forEach(function (id) {
             const el = document.getElementById(id);
-            if (el) el.addEventListener('change', muatDataViaFetch);
+            if (el) {
+                el.addEventListener('change', function () {
+                    dt.ajax.reload();
+                });
+            }
         });
 
         document.getElementById('btnResetFilter')?.addEventListener('click', function () {
@@ -229,7 +265,7 @@
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
-            muatDataViaFetch();
+            dt.search('').ajax.reload();
         });
     });
 </script>

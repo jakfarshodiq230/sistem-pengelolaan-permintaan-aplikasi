@@ -32,56 +32,79 @@ class PermintaanController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-
-        $query = Permintaan::query()
-            ->with(['perangkatDaerah', 'pemohon', 'developer'])
-            ->accessibleBy($user);
-
-        if ($request->filled('status') && in_array($request->string('status')->toString(), Permintaan::STATUS_LIST, true)) {
-            $query->where('status', $request->string('status')->toString());
-        }
-
-        if ($request->filled('prioritas') && in_array($request->string('prioritas')->toString(), ['rendah', 'sedang', 'tinggi'], true)) {
-            $query->where('prioritas', $request->string('prioritas')->toString());
-        }
-
-        if ($user->isAdmin() && $request->filled('perangkat_daerah_id')) {
-            $query->where('perangkat_daerah_id', (int) $request->input('perangkat_daerah_id'));
-        }
-
-        $items = $query->orderByDesc('updated_at')->orderByDesc('id')->get();
         $perangkatDaerahList = $user->isAdmin() ? PerangkatDaerah::orderBy('nama')->get() : collect();
 
-        return view('permintaan.index', compact('items', 'perangkatDaerahList', 'user'));
+        return view('permintaan.index', compact('perangkatDaerahList', 'user'));
     }
 
     /**
-     * Endpoint JSON untuk filter tabel interaktif via Fetch API tanpa reload halaman (Bagian 3.4).
+     * Endpoint JSON Server-Side DataTables & Fetch API (hanya memuat per halaman LIMIT/OFFSET agar ringan di server).
      */
     public function data(Request $request): JsonResponse
     {
         $user = $request->user();
-        $query = Permintaan::query()
+        $baseQuery = Permintaan::query()
             ->with(['perangkatDaerah', 'pemohon', 'developer'])
             ->accessibleBy($user);
 
+        $recordsTotal = (clone $baseQuery)->count();
+
+        $filteredQuery = clone $baseQuery;
+
         if ($request->filled('status') && in_array($request->string('status')->toString(), Permintaan::STATUS_LIST, true)) {
-            $query->where('status', $request->string('status')->toString());
+            $filteredQuery->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('prioritas') && in_array($request->string('prioritas')->toString(), ['rendah', 'sedang', 'tinggi'], true)) {
-            $query->where('prioritas', $request->string('prioritas')->toString());
+            $filteredQuery->where('prioritas', $request->string('prioritas')->toString());
         }
 
         if ($request->filled('jenis') && in_array($request->string('jenis')->toString(), ['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'], true)) {
-            $query->where('jenis', $request->string('jenis')->toString());
+            $filteredQuery->where('jenis', $request->string('jenis')->toString());
         }
 
         if ($user->isAdmin() && $request->filled('perangkat_daerah_id')) {
-            $query->where('perangkat_daerah_id', (int) $request->input('perangkat_daerah_id'));
+            $filteredQuery->where('perangkat_daerah_id', (int) $request->input('perangkat_daerah_id'));
         }
 
-        $rows = $query->orderByDesc('updated_at')->orderByDesc('id')->get()->map(function (Permintaan $item) use ($user) {
+        $searchValue = trim((string) ($request->input('search.value') ?? $request->input('q') ?? ''));
+        if ($searchValue !== '') {
+            $filteredQuery->where(function ($q) use ($searchValue) {
+                $q->where('nomor', 'like', "%{$searchValue}%")
+                    ->orWhere('judul', 'like', "%{$searchValue}%")
+                    ->orWhereHas('perangkatDaerah', fn ($opd) => $opd->where('nama', 'like', "%{$searchValue}%"))
+                    ->orWhereHas('developer', fn ($dev) => $dev->where('nama', 'like', "%{$searchValue}%"));
+            });
+        }
+
+        $recordsFiltered = (clone $filteredQuery)->count();
+
+        // Pengurutan kolom server-side
+        $sortableColumns = [
+            0 => 'nomor',
+            1 => 'judul',
+            2 => 'perangkat_daerah_id',
+            3 => 'prioritas',
+            4 => 'status',
+            5 => 'developer_id',
+            6 => 'target_tanggal',
+            7 => 'updated_at',
+        ];
+        $orderColIdx = (int) $request->input('order.0.column', 7);
+        $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $orderColumn = $sortableColumns[$orderColIdx] ?? 'updated_at';
+
+        $start = max(0, (int) $request->input('start', 0));
+        $length = min(100, max(1, (int) $request->input('length', 10)));
+
+        $items = $filteredQuery
+            ->orderBy($orderColumn, $orderDir)
+            ->orderByDesc('id')
+            ->skip($start)
+            ->take($length)
+            ->get();
+
+        $rows = $items->map(function (Permintaan $item) use ($user) {
             return [
                 'id' => $item->id,
                 'nomor' => $item->nomor,
@@ -102,9 +125,23 @@ class PermintaanController extends Controller
                 'can_edit' => Gate::forUser($user)->allows('update', $item),
                 'edit_url' => route('permintaan.edit', $item),
             ];
-        });
+        })->values();
 
-        return ApiResponse::success($rows, 'Data tabel permintaan berhasil dimuat.');
+        if ($request->has('draw')) {
+            return response()->json([
+                'success' => true,
+                'draw' => (int) $request->input('draw'),
+                'recordsTotal' => $recordsTotal,
+                'recordsFiltered' => $recordsFiltered,
+                'data' => $rows,
+            ]);
+        }
+
+        return ApiResponse::success($rows, 'Data tabel permintaan berhasil dimuat.', 200, [
+            'start' => $start,
+            'length' => $length,
+            'total' => $recordsFiltered,
+        ]);
     }
 
     public function create(Request $request): View

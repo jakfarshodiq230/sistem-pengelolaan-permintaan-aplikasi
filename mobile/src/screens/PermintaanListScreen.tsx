@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -32,6 +32,8 @@ interface Props {
   refreshTrigger: number;
 }
 
+const PER_PAGE = 10;
+
 const FILTER_TABS: { key: PermintaanStatus | ''; label: string }[] = [
   { key: '', label: 'Semua' },
   { key: 'diajukan', label: 'Diajukan' },
@@ -52,12 +54,20 @@ export const PermintaanListScreen: React.FC<Props> = ({
   const { user, apiBaseUrl } = useAuth();
   const [items, setItems] = useState<PermintaanItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [lastPage, setLastPage] = useState<number>(1);
+
   const [statusFilter, setStatusFilter] = useState<PermintaanStatus | ''>(
     initialStatusFilter
   );
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
+
   const [errorState, setErrorState] = useState<{
     message: string;
     isNetwork: boolean;
@@ -67,43 +77,93 @@ export const PermintaanListScreen: React.FC<Props> = ({
     setStatusFilter(initialStatusFilter);
   }, [initialStatusFilter]);
 
-  const fetchData = useCallback(
-    async (isPullRefresh = false) => {
-      if (isPullRefresh) {
+  // Debounce input pencarian 350ms agar tidak membebani server setiap ketikan huruf
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchPage = useCallback(
+    async (pageToLoad: number, mode: 'initial' | 'refresh' | 'more') => {
+      if (mode === 'more') {
+        if (loadingMoreRef.current) return;
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+      } else if (mode === 'refresh') {
         setRefreshing(true);
+        setErrorState(null);
       } else {
         setLoading(true);
+        setErrorState(null);
       }
-      setErrorState(null);
 
       try {
-        const listRes = await apiService.getPermintaanList({
+        const res = await apiService.getPermintaanList({
           status: statusFilter,
-          search: searchQuery,
-          page: 1,
-          per_page: 50,
+          search: debouncedSearch,
+          page: pageToLoad,
+          per_page: PER_PAGE,
         });
 
-        setItems(listRes.data || []);
-        setTotalCount(listRes.meta?.total ?? (listRes.data?.length || 0));
+        const incoming = res.data || [];
+        const meta = res.meta;
+        const resolvedPage = meta?.page ?? pageToLoad;
+        const resolvedTotal = meta?.total ?? incoming.length;
+        const resolvedLastPage =
+          meta?.last_page ?? Math.max(1, Math.ceil(resolvedTotal / PER_PAGE));
+
+        if (mode === 'more') {
+          setItems((prev) => {
+            const existingIds = new Set(prev.map((p) => p.id));
+            const uniqueNext = incoming.filter((p) => !existingIds.has(p.id));
+            return [...prev, ...uniqueNext];
+          });
+        } else {
+          setItems(incoming);
+        }
+
+        setCurrentPage(resolvedPage);
+        setLastPage(resolvedLastPage);
+        setTotalCount(resolvedTotal);
       } catch (err: unknown) {
-        const isNet = err instanceof ApiError ? err.isNetworkError : true;
-        const msg =
-          err instanceof Error
-            ? err.message
-            : 'Terjadi kesalahan jaringan saat mengambil daftar permintaan.';
-        setErrorState({ message: msg, isNetwork: isNet });
+        if (mode !== 'more') {
+          const isNet = err instanceof ApiError ? err.isNetworkError : true;
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Terjadi kesalahan jaringan saat mengambil daftar permintaan.';
+          setErrorState({ message: msg, isNetwork: isNet });
+        }
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (mode === 'more') {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        } else if (mode === 'refresh') {
+          setRefreshing(false);
+        } else {
+          setLoading(false);
+        }
       }
     },
-    [statusFilter, searchQuery, apiBaseUrl]
+    [statusFilter, debouncedSearch, apiBaseUrl]
   );
 
+  // Muat halaman 1 setiap kali filter/pencarian/server berubah
   useEffect(() => {
-    fetchData(false);
-  }, [fetchData, refreshTrigger]);
+    fetchPage(1, 'initial');
+  }, [fetchPage, refreshTrigger]);
+
+  // Infinite scroll: muat halaman berikutnya saat pengguna menggulir ke bawah
+  const handleLoadMore = () => {
+    if (loading || refreshing || loadingMoreRef.current) {
+      return;
+    }
+    if (currentPage < lastPage) {
+      fetchPage(currentPage + 1, 'more');
+    }
+  };
 
   const renderItem = ({ item }: { item: PermintaanItem }) => (
     <TouchableOpacity
@@ -129,31 +189,37 @@ export const PermintaanListScreen: React.FC<Props> = ({
 
       <View style={styles.cardFooter}>
         <PrioritasBadge prioritas={item.prioritas} />
-        <Text style={styles.dateText}>
-          Target {item.target_tanggal || '-'}
-        </Text>
+        <Text style={styles.dateText}>Target {item.target_tanggal || '-'}</Text>
       </View>
     </TouchableOpacity>
   );
 
   return (
     <View style={styles.container}>
-      {/* Bar Pencarian & Tombol Ajukan */}
+      {/* Bar Pencarian (Debounced) & Tombol Ajukan */}
       <View style={styles.topControls}>
         <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={16} color="#71717a" style={{ marginRight: 6 }} />
+          <Ionicons
+            name="search-outline"
+            size={16}
+            color="#71717a"
+            style={{ marginRight: 6 }}
+          />
           <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
+            value={searchInput}
+            onChangeText={setSearchInput}
             placeholder="Cari nomor atau judul..."
             placeholderTextColor="#a1a1aa"
             returnKeyType="search"
-            onSubmitEditing={() => fetchData(false)}
+            onSubmitEditing={() => setDebouncedSearch(searchInput.trim())}
             style={styles.searchInput}
           />
-          {searchQuery.length > 0 && (
+          {searchInput.length > 0 && (
             <TouchableOpacity
-              onPress={() => setSearchQuery('')}
+              onPress={() => {
+                setSearchInput('');
+                setDebouncedSearch('');
+              }}
               style={styles.clearBtn}
             >
               <Text style={styles.clearText}>✕</Text>
@@ -192,17 +258,18 @@ export const PermintaanListScreen: React.FC<Props> = ({
         </ScrollView>
       </View>
 
-      {/* Keterangan Jumlah Data */}
+      {/* Keterangan Paginasi Bertahap */}
       {!loading && !errorState && (
         <View style={styles.countBar}>
           <Text style={styles.countText}>
-            Menampilkan {items.length} dari {totalCount} permintaan
+            Dimuat {items.length} dari {totalCount} permintaan (Hal. {currentPage}/{lastPage})
           </Text>
-          {(statusFilter !== '' || searchQuery !== '') && (
+          {(statusFilter !== '' || searchInput !== '') && (
             <TouchableOpacity
               onPress={() => {
                 setStatusFilter('');
-                setSearchQuery('');
+                setSearchInput('');
+                setDebouncedSearch('');
               }}
             >
               <Text style={styles.resetFilterLink}>Reset filter</Text>
@@ -211,7 +278,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
         </View>
       )}
 
-      {/* Konten: Loading / Galat Jaringan / Kosong / Daftar Kartu */}
+      {/* Konten: Loading / Galat Jaringan / Kosong / Daftar Infinite Scroll */}
       {loading && !refreshing ? (
         <View style={styles.stateContainer}>
           <ActivityIndicator size="large" color="#18181b" />
@@ -229,7 +296,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
           <View style={styles.errorBtnRow}>
             <TouchableOpacity
               style={styles.retryPrimaryBtn}
-              onPress={() => fetchData(false)}
+              onPress={() => fetchPage(1, 'initial')}
             >
               <Text style={styles.retryPrimaryText}>Muat Ulang</Text>
             </TouchableOpacity>
@@ -246,15 +313,33 @@ export const PermintaanListScreen: React.FC<Props> = ({
           data={items}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.3}
           contentContainerStyle={
             items.length === 0 ? styles.emptyListContent : styles.listContent
           }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => fetchData(true)}
+              onRefresh={() => fetchPage(1, 'refresh')}
               colors={['#18181b']}
             />
+          }
+          ListFooterComponent={
+            items.length > 0 ? (
+              <View style={styles.footerLoader}>
+                {loadingMore ? (
+                  <View style={styles.footerLoadingRow}>
+                    <ActivityIndicator size="small" color="#18181b" />
+                    <Text style={styles.footerText}>Memuat data berikutnya...</Text>
+                  </View>
+                ) : currentPage >= lastPage ? (
+                  <Text style={styles.footerEndText}>
+                    Seluruh {totalCount} permintaan telah ditampilkan
+                  </Text>
+                ) : null}
+              </View>
+            ) : undefined
           }
           ListEmptyComponent={
             <View style={styles.stateContainer}>
@@ -417,6 +502,25 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#71717a',
     fontWeight: '500',
+  },
+  footerLoader: {
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  footerText: {
+    fontSize: 12,
+    color: '#52525b',
+    fontWeight: '500',
+  },
+  footerEndText: {
+    fontSize: 11.5,
+    color: '#a1a1aa',
   },
   stateContainer: {
     flex: 1,
