@@ -164,7 +164,7 @@
             gap: 0.68rem;
             margin-bottom: 3px;
             white-space: nowrap;
-            transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+            transition: background-color 0.12s ease, color 0.12s ease;
         }
 
         .side-nav .nav-link i {
@@ -189,7 +189,7 @@
             background-color: var(--brand-soft);
             color: var(--accent-ink);
             font-weight: 600;
-            box-shadow: inset 3px 0 0 var(--accent-ink);
+            box-shadow: none;
         }
 
         .side-nav .nav-link.active i {
@@ -250,10 +250,6 @@
                 height: 40px;
                 padding: 0;
                 margin: 0 auto 4px;
-            }
-
-            html.sidebar-collapsed .app-sidebar .side-nav .nav-link.active {
-                box-shadow: inset 0 0 0 1px var(--brand-soft-border);
             }
 
             html.sidebar-collapsed .app-sidebar .sidebar-user {
