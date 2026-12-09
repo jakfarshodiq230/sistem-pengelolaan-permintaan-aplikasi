@@ -4,7 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — SIPP Diskominfo</title>
+    <title>@yield('title', 'Ringkasan') — SIPP Diskominfo</title>
+
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('sipp_sidebar_collapsed') === '1') {
+                    document.documentElement.classList.add('sidebar-collapsed');
+                }
+            } catch (e) {}
+        })();
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +26,7 @@
     <style>
         :root {
             --sidebar-w: 248px;
+            --sidebar-collapsed-w: 68px;
             --bg-canvas: #fafafa;
             --bg-surface: #ffffff;
             --border-subtle: #e4e4e7;
@@ -41,7 +52,7 @@
             color: var(--text-main);
         }
 
-        /* Sidebar */
+        /* Desktop Collapsible Sidebar */
         .app-sidebar {
             width: var(--sidebar-w);
             height: 100vh;
@@ -51,6 +62,9 @@
             background: var(--bg-surface);
             border-right: 1px solid var(--border-subtle);
             z-index: 1030;
+            padding: 0.85rem 0.75rem;
+            overflow-x: hidden;
+            overflow-y: auto;
         }
 
         .app-shell {
@@ -59,16 +73,44 @@
             flex-direction: column;
         }
 
+        .sidebar-ready .app-sidebar {
+            transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s ease;
+        }
+
+        .sidebar-ready .app-shell {
+            transition: margin-left 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
         @media (min-width: 992px) {
             .app-shell {
                 margin-left: var(--sidebar-w);
             }
+
+            html.sidebar-collapsed .app-sidebar {
+                width: var(--sidebar-collapsed-w);
+                padding-left: 0.5rem;
+                padding-right: 0.5rem;
+            }
+
+            html.sidebar-collapsed .app-shell {
+                margin-left: var(--sidebar-collapsed-w);
+            }
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.25rem 0.5rem 0.85rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-subtle);
+            min-height: 49px;
         }
 
         .brand-mark {
-            width: 30px;
-            height: 30px;
-            border-radius: 7px;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
             background: var(--accent-ink);
             color: #ffffff;
             font-weight: 700;
@@ -81,35 +123,53 @@
         }
 
         .menu-group-label {
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.06em;
             color: #a1a1aa;
-            padding: 0 0.75rem;
+            padding: 0 0.65rem;
             margin-bottom: 0.35rem;
+            white-space: nowrap;
+        }
+
+        .menu-group-divider {
+            display: none;
+            height: 1px;
+            background: var(--border-subtle);
+            margin: 0.65rem 0.5rem;
         }
 
         .side-nav .nav-link {
             color: #52525b;
-            font-size: 0.875rem;
+            font-size: 0.865rem;
             font-weight: 500;
-            padding: 0.52rem 0.75rem;
-            border-radius: 7px;
+            height: 38px;
+            padding: 0 0.68rem;
+            border-radius: 8px;
             display: flex;
             align-items: center;
-            gap: 0.6rem;
-            margin-bottom: 2px;
+            gap: 0.68rem;
+            margin-bottom: 3px;
+            white-space: nowrap;
             transition: background-color 0.12s ease, color 0.12s ease;
         }
 
         .side-nav .nav-link i {
-            font-size: 1rem;
+            font-size: 1.05rem;
             color: #71717a;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+            transition: color 0.12s ease;
         }
 
         .side-nav .nav-link:hover {
             background-color: #f4f4f5;
+            color: var(--text-main);
+        }
+
+        .side-nav .nav-link:hover i {
             color: var(--text-main);
         }
 
@@ -123,12 +183,92 @@
             color: var(--text-main);
         }
 
-        /* Topbar */
+        .sidebar-user {
+            margin-top: auto;
+            padding: 0.75rem 0.45rem 0.15rem;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #f4f4f5;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Icon-Only Rail Rules on Desktop (>= 992px) */
+        @media (min-width: 992px) {
+            html.sidebar-collapsed .app-sidebar .sidebar-text {
+                display: none !important;
+            }
+
+            html.sidebar-collapsed .app-sidebar .sidebar-brand {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            html.sidebar-collapsed .app-sidebar .menu-group-label {
+                display: none;
+            }
+
+            html.sidebar-collapsed .app-sidebar .menu-group-divider {
+                display: block;
+            }
+
+            html.sidebar-collapsed .app-sidebar .side-nav .nav-link {
+                justify-content: center;
+                width: 42px;
+                height: 40px;
+                padding: 0;
+                margin: 0 auto 4px;
+            }
+
+            html.sidebar-collapsed .app-sidebar .sidebar-user {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+        }
+
+        /* Topbar & Toggle Button */
         .app-topbar {
             background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border-subtle);
-            padding: 0.75rem 1.25rem;
+            padding: 0.68rem 1.25rem;
+            min-height: 57px;
+        }
+
+        .btn-sidebar-toggle {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 7px;
+            border: 1px solid var(--border-subtle);
+            background: #ffffff;
+            color: #52525b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+        }
+
+        .btn-sidebar-toggle:hover {
+            background: #f4f4f5;
+            color: var(--text-main);
+            border-color: #d4d4d8;
         }
 
         /* Surfaces & Cards */
@@ -393,30 +533,43 @@
         $authUser = auth()->user();
     @endphp
 
-    <aside class="app-sidebar d-none d-lg-flex flex-column p-3">
-        @include('layouts.partials.sidebar-nav', ['authUser' => $authUser])
+    <!-- Desktop Sidebar (Expanded 248px / Collapsed 68px Icon-Only) -->
+    <aside class="app-sidebar d-none d-lg-flex flex-column" id="desktopSidebar">
+        @include('layouts.partials.sidebar-nav', ['authUser' => $authUser, 'isMobile' => false])
     </aside>
 
+    <!-- Mobile Drawer (< 992px) -->
     <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel" style="max-width: 268px;">
         <div class="offcanvas-header border-bottom py-3">
             <div class="d-flex align-items-center gap-2" id="mobileNavLabel">
                 <span class="brand-mark">SP</span>
-                <span class="fw-semibold">SIPP Diskominfo</span>
+                <div class="lh-sm">
+                    <div class="fw-semibold text-dark" style="font-size: 0.88rem;">SIPP Aplikasi</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">Diskominfo Lampung Utara</div>
+                </div>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-3">
-            @include('layouts.partials.sidebar-nav', ['authUser' => $authUser])
+            @include('layouts.partials.sidebar-nav', ['authUser' => $authUser, 'isMobile' => true])
         </div>
     </div>
 
     <div class="app-shell">
         <header class="app-topbar sticky-top d-flex align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-neutral btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-label="Menu">
-                    <i class="bi bi-list"></i>
+                <!-- Mobile Drawer Toggle -->
+                <button class="btn-sidebar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-label="Buka navigasi">
+                    <i class="bi bi-layout-sidebar"></i>
                 </button>
-                <span class="fw-semibold text-dark">@yield('page_title', 'Dashboard')</span>
+
+                <!-- Desktop Collapse/Expand Toggle (Show / Hide to Icon-Only) -->
+                <button class="btn-sidebar-toggle d-none d-lg-inline-flex js-toggle-sidebar" type="button" title="Sembunyikan / tampilkan sidebar" aria-label="Sembunyikan atau tampilkan sidebar">
+                    <i class="bi bi-layout-sidebar-inset js-icon-sidebar-top"></i>
+                </button>
+
+                <span class="text-muted d-none d-lg-inline" style="color: #e4e4e7 !important;">|</span>
+                <span class="fw-semibold text-dark ms-1">@yield('page_title', 'Ringkasan')</span>
             </div>
 
             <div class="d-flex align-items-center gap-3">
@@ -433,7 +586,7 @@
             </div>
         </header>
 
-        <main class="container-fluid px-3 px-md-4 py-4 flex-grow-1" style="max-width: 1360px;">
+        <main class="container-fluid px-3 px-md-4 py-4 flex-grow-1" style="max-width: 1380px;">
             @if(session('success'))
                 <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 px-3 mb-3" role="alert">
                     <span><i class="bi bi-check2 text-success me-2"></i>{{ session('success') }}</span>
@@ -460,6 +613,67 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        (function () {
+            const root = document.documentElement;
+            const toggleBtns = document.querySelectorAll('.js-toggle-sidebar');
+            const topIcons = document.querySelectorAll('.js-icon-sidebar-top');
+            const bottomIcons = document.querySelectorAll('.js-icon-sidebar-bottom');
+            const tooltipEls = document.querySelectorAll('#desktopSidebar [data-sidebar-tooltip]');
+            let tooltips = [];
+
+            function syncSidebarUi() {
+                const isCollapsed = root.classList.contains('sidebar-collapsed');
+                topIcons.forEach(function (ic) {
+                    ic.className = isCollapsed
+                        ? 'bi bi-layout-sidebar js-icon-sidebar-top'
+                        : 'bi bi-layout-sidebar-inset js-icon-sidebar-top';
+                });
+                bottomIcons.forEach(function (ic) {
+                    ic.className = isCollapsed
+                        ? 'bi bi-chevron-bar-right js-icon-sidebar-bottom'
+                        : 'bi bi-chevron-bar-left js-icon-sidebar-bottom';
+                });
+
+                // Aktifkan tooltip kanan hanya ketika sidebar dalam mode icon-only
+                tooltips.forEach(function (t) { t.dispose(); });
+                tooltips = [];
+
+                if (isCollapsed && window.innerWidth >= 992) {
+                    tooltipEls.forEach(function (el) {
+                        tooltips.push(new bootstrap.Tooltip(el, {
+                            title: el.getAttribute('data-sidebar-tooltip'),
+                            placement: 'right',
+                            trigger: 'hover'
+                        }));
+                    });
+                }
+            }
+
+            syncSidebarUi();
+            requestAnimationFrame(function () {
+                document.body.classList.add('sidebar-ready');
+            });
+
+            toggleBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const collapsed = root.classList.toggle('sidebar-collapsed');
+                    try {
+                        localStorage.setItem('sipp_sidebar_collapsed', collapsed ? '1' : '0');
+                    } catch (e) {}
+                    syncSidebarUi();
+
+                    setTimeout(function () {
+                        if (window.jQuery && $.fn.dataTable) {
+                            $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
+                        }
+                    }, 220);
+                });
+            });
+
+            window.addEventListener('resize', syncSidebarUi);
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>
