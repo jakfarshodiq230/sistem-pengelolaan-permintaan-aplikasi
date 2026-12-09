@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Image,
   Linking,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AnimatedLogoLoader } from '../components/AnimatedLogoLoader';
 import { AttachmentPreviewModal } from '../components/AttachmentPreviewModal';
 import { PrioritasBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
@@ -47,26 +49,37 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
   const { confirm, showToast } = useFeedback();
   const [detail, setDetail] = useState<PermintaanDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [previewLampiran, setPreviewLampiran] = useState<LampiranItem | null>(null);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const data = await apiService.getPermintaanDetail(permintaanId);
-      setDetail(data);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal memuat detail permintaan.');
-    } finally {
-      setLoading(false);
-    }
-  }, [permintaanId]);
+  const loadDetail = useCallback(
+    async (isRefresh = false) => {
+      const startedAt = Date.now();
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setErrorMsg(null);
+      try {
+        const data = await apiService.getPermintaanDetail(permintaanId);
+        if (isRefresh) {
+          const waitMs = Math.max(0, 450 - (Date.now() - startedAt));
+          if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        }
+        setDetail(data);
+      } catch (err: any) {
+        setErrorMsg(err?.message || 'Gagal memuat detail permintaan.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [permintaanId]
+  );
 
   useEffect(() => {
-    loadDetail();
+    loadDetail(false);
   }, [loadDetail]);
 
   const handleTransition = async (targetStatus: PermintaanStatus) => {
@@ -179,26 +192,33 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
         <Text style={styles.subHeaderCode} numberOfLines={1}>
           {detail?.nomor || 'Detail Permintaan'}
         </Text>
-        <TouchableOpacity onPress={loadDetail} style={styles.refreshBtn}>
+        <TouchableOpacity onPress={() => loadDetail(true)} style={styles.refreshBtn}>
           <Text style={styles.refreshText}>Segarkan</Text>
         </TouchableOpacity>
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#18181b" />
-          <Text style={styles.mutedText}>Memuat detail & riwayat status...</Text>
-        </View>
+      {loading && !refreshing ? (
+        <AnimatedLogoLoader message="Memuat detail & riwayat status..." />
       ) : errorMsg || !detail ? (
         <View style={styles.centerBox}>
           <Text style={styles.errorTitle}>Gagal Memuat Detail</Text>
           <Text style={styles.errorDesc}>{errorMsg || 'Data tidak ditemukan.'}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={loadDetail}>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => loadDetail(false)}>
             <Text style={styles.retryText}>Coba Lagi</Text>
           </TouchableOpacity>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollBody}>
+        <View style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={styles.scrollBody}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadDetail(true)}
+              colors={['#0284c7']}
+            />
+          }
+        >
           {/* Stepper Visual 5 Tahap */}
           <View style={styles.card}>
             <Text style={styles.stepperHeading}>Posisi Tahapan Permintaan</Text>
@@ -561,6 +581,10 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
             })}
           </View>
         </ScrollView>
+        {refreshing && (
+          <AnimatedLogoLoader overlay message="Menyegarkan detail permintaan..." />
+        )}
+        </View>
       )}
 
       <AttachmentPreviewModal

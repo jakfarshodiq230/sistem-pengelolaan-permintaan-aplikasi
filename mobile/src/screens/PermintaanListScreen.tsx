@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AnimatedLogoLoader } from '../components/AnimatedLogoLoader';
 import {
   PrioritasBadge,
   StatusBadge,
@@ -87,6 +88,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
 
   const fetchPage = useCallback(
     async (pageToLoad: number, mode: 'initial' | 'refresh' | 'more') => {
+      const startedAt = Date.now();
       if (mode === 'more') {
         if (loadingMoreRef.current) return;
         loadingMoreRef.current = true;
@@ -106,6 +108,11 @@ export const PermintaanListScreen: React.FC<Props> = ({
           page: pageToLoad,
           per_page: PER_PAGE,
         });
+
+        if (mode === 'refresh') {
+          const waitMs = Math.max(0, 450 - (Date.now() - startedAt));
+          if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        }
 
         const incoming = res.data || [];
         const meta = res.meta;
@@ -280,10 +287,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
 
       {/* Konten: Loading / Galat Jaringan / Kosong / Daftar Infinite Scroll */}
       {loading && !refreshing ? (
-        <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color="#18181b" />
-          <Text style={styles.stateSub}>Memuat data permintaan...</Text>
-        </View>
+        <AnimatedLogoLoader message="Memuat data permintaan..." />
       ) : errorState ? (
         <View style={styles.stateContainer}>
           <View style={styles.errorCircle}>
@@ -322,7 +326,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => fetchPage(1, 'refresh')}
-              colors={['#18181b']}
+              colors={['#0284c7']}
             />
           }
           ListFooterComponent={
@@ -350,6 +354,9 @@ export const PermintaanListScreen: React.FC<Props> = ({
             </View>
           }
         />
+      )}
+      {refreshing && (
+        <AnimatedLogoLoader overlay message="Menyegarkan daftar permintaan..." />
       )}
     </View>
   );

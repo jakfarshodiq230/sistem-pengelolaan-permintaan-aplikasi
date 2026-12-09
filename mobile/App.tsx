@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AnimatedLogoLoader } from './src/components/AnimatedLogoLoader';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { FeedbackProvider } from './src/context/FeedbackContext';
 import { PermintaanStatus } from './src/models/types';
@@ -39,17 +39,7 @@ const MainShell: React.FC = () => {
   }, [token]);
 
   if (isBootstrapping) {
-    return (
-      <View style={styles.splash}>
-        <Image
-          source={require('./assets/logo.png')}
-          style={styles.splashLogo}
-          resizeMode="contain"
-        />
-        <ActivityIndicator size="large" color="#18181b" />
-        <Text style={styles.splashText}>Memuat SIPP Diskominfo...</Text>
-      </View>
-    );
+    return <AnimatedLogoLoader message="Memuat SIPP Diskominfo..." />;
   }
 
   if (!token) {

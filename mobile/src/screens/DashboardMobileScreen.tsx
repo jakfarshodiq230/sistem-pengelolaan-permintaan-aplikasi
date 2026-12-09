@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -8,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AnimatedLogoLoader } from '../components/AnimatedLogoLoader';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -50,6 +50,7 @@ export const DashboardMobileScreen: React.FC<Props> = ({
 
   const loadSummary = useCallback(
     async (isPull = false) => {
+      const startedAt = Date.now();
       if (isPull) setRefreshing(true);
       else setLoading(true);
       setErrorMsg(null);
@@ -59,6 +60,10 @@ export const DashboardMobileScreen: React.FC<Props> = ({
           apiService.getDashboard(),
           apiService.getPermintaanList({ page: 1, per_page: 4 }),
         ]);
+        if (isPull) {
+          const waitMs = Math.max(0, 450 - (Date.now() - startedAt));
+          if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        }
         setSummary(dashData);
         setRecentItems(recentRes.data || []);
       } catch (err: any) {
@@ -76,12 +81,7 @@ export const DashboardMobileScreen: React.FC<Props> = ({
   }, [loadSummary, refreshTrigger]);
 
   if (loading && !refreshing) {
-    return (
-      <View style={styles.centerState}>
-        <ActivityIndicator size="large" color="#18181b" />
-        <Text style={styles.mutedCaption}>Menyiapkan ringkasan data...</Text>
-      </View>
-    );
+    return <AnimatedLogoLoader message="Menyiapkan ringkasan data..." />;
   }
 
   if (errorMsg || !summary) {
@@ -109,17 +109,18 @@ export const DashboardMobileScreen: React.FC<Props> = ({
   const totalPrio = prioTinggi + prioSedang + prioRendah;
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => loadSummary(true)}
-          colors={['#18181b']}
-        />
-      }
-    >
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadSummary(true)}
+            colors={['#0284c7']}
+          />
+        }
+      >
       {/* Sapaan & Konteks Peran */}
       <View style={styles.welcomeRow}>
         <View style={{ flex: 1 }}>
@@ -311,7 +312,11 @@ export const DashboardMobileScreen: React.FC<Props> = ({
           ))
         )}
       </View>
-    </ScrollView>
+      </ScrollView>
+      {refreshing && (
+        <AnimatedLogoLoader overlay message="Menyegarkan ringkasan..." />
+      )}
+    </View>
   );
 };
 
