@@ -577,6 +577,8 @@
             background: #f4f4f5;
             padding: 0.15rem 0.45rem;
             border-radius: 5px;
+            white-space: nowrap;
+            display: inline-block;
         }
 
         .alert {
@@ -644,7 +646,7 @@
             </div>
         </header>
 
-        <main class="container-fluid px-3 px-md-4 py-4 flex-grow-1" style="max-width: 1380px;">
+        <main class="container-fluid px-3 px-md-4 py-4 flex-grow-1 w-100">
             @if(session('success'))
                 <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 px-3 mb-3" role="alert">
                     <span><i class="bi bi-check2 text-success me-2"></i>{{ session('success') }}</span>

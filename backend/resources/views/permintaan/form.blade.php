@@ -4,8 +4,8 @@
 @section('page_title', $isEdit ? 'Ubah Permintaan' : 'Pengajuan Baru')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-12 col-lg-8">
+<div class="row">
+    <div class="col-12">
         <div class="mb-3 d-flex justify-content-between align-items-center">
             <div>
                 <h1 class="h5 fw-semibold mb-1">
