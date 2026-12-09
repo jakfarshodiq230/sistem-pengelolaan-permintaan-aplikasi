@@ -225,8 +225,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   chipActive: {
-    backgroundColor: '#0f2942',
-    borderColor: '#0f2942',
+    backgroundColor: '#18181b',
+    borderColor: '#18181b',
   },
   chipText: {
     fontSize: 12,
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     flex: 1.3,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#0d9488',
+    backgroundColor: '#18181b',
     alignItems: 'center',
   },
   submitText: {

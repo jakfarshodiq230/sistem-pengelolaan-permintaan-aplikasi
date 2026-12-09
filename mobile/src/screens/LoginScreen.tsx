@@ -15,11 +15,11 @@ import { ApiSettingsModal } from '../components/ApiSettingsModal';
 import { useAuth } from '../context/AuthContext';
 
 const QUICK_ACCOUNTS = [
-  { label: 'Admin', u: 'admin', p: 'Admin#2026' },
-  { label: 'Dev 1', u: 'dev1', p: 'Dev#2026' },
-  { label: 'Dev 2', u: 'dev2', p: 'Dev#2026' },
-  { label: 'Op Dinas A', u: 'operator.dinas', p: 'Operator#2026' },
-  { label: 'Op Kec B', u: 'operator.kecamatan', p: 'Operator#2026' },
+  { label: 'Admin', role: 'Diskominfo', u: 'admin', p: 'Admin#2026' },
+  { label: 'Developer 1', role: 'Tim Teknis', u: 'dev1', p: 'Dev#2026' },
+  { label: 'Developer 2', role: 'Tim Teknis', u: 'dev2', p: 'Dev#2026' },
+  { label: 'Operator Dinas', role: 'Dinas Contoh A', u: 'operator.dinas', p: 'Operator#2026' },
+  { label: 'Operator Kec.', role: 'Kec. Contoh B', u: 'operator.kecamatan', p: 'Operator#2026' },
 ];
 
 export const LoginScreen: React.FC = () => {
@@ -27,6 +27,7 @@ export const LoginScreen: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showDemoList, setShowDemoList] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -34,11 +35,11 @@ export const LoginScreen: React.FC = () => {
   const handleLogin = async () => {
     setErrorMsg(null);
     if (!username.trim()) {
-      setErrorMsg('Username atau email wajib diisi.');
+      setErrorMsg('Masukkan username atau alamat email Anda.');
       return;
     }
     if (!password) {
-      setErrorMsg('Kata sandi wajib diisi.');
+      setErrorMsg('Masukkan kata sandi Anda.');
       return;
     }
 
@@ -46,7 +47,7 @@ export const LoginScreen: React.FC = () => {
     try {
       await login(username, password);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal masuk ke sistem. Periksa kredensial atau koneksi server.');
+      setErrorMsg(err?.message || 'Gagal masuk ke sistem. Periksa akun atau alamat server.');
     } finally {
       setSubmitting(false);
     }
@@ -58,35 +59,35 @@ export const LoginScreen: React.FC = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandHeader}>
-          <View style={styles.logoCard}>
+        <View style={styles.card}>
+          {/* Brand Lockup Resmi Diskominfo */}
+          <View style={styles.brandSection}>
             <Image
               source={require('../../assets/logo.png')}
               style={styles.logoImage}
               resizeMode="contain"
             />
+            <Text style={styles.appTitle}>Masuk ke SIPP Aplikasi</Text>
+            <Text style={styles.appSubtitle}>
+              Pengelolaan permintaan pengembangan aplikasi perangkat daerah Kabupaten Lampung Utara.
+            </Text>
           </View>
-          <Text style={styles.appTitle}>SIPP Aplikasi</Text>
-          <Text style={styles.appSubtitle}>
-            Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah — Kab. Lampung Utara
-          </Text>
-        </View>
 
-        <View style={styles.card}>
-          <View style={styles.serverBar}>
+          {/* Status Server API */}
+          <TouchableOpacity
+            style={styles.serverBar}
+            activeOpacity={0.7}
+            onPress={() => setSettingsOpen(true)}
+          >
+            <View style={styles.serverDot} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.serverLabel}>Server API Aktif</Text>
+              <Text style={styles.serverLabel}>Server API</Text>
               <Text style={styles.serverUrl} numberOfLines={1}>
                 {apiBaseUrl}
               </Text>
             </View>
-            <TouchableOpacity
-              style={styles.serverBtn}
-              onPress={() => setSettingsOpen(true)}
-            >
-              <Text style={styles.serverBtnText}>Ubah URL</Text>
-            </TouchableOpacity>
-          </View>
+            <Text style={styles.serverAction}>Atur →</Text>
+          </TouchableOpacity>
 
           {errorMsg && (
             <View style={styles.errorBox}>
@@ -100,29 +101,28 @@ export const LoginScreen: React.FC = () => {
             onChangeText={setUsername}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="Masukkan username atau email"
-            placeholderTextColor="#94a3b8"
+            placeholder="nama.pengguna"
+            placeholderTextColor="#a1a1aa"
             style={styles.input}
           />
 
-          <Text style={styles.inputLabel}>Kata Sandi</Text>
-          <View style={styles.pwdWrapper}>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              placeholder="Masukkan kata sandi"
-              placeholderTextColor="#94a3b8"
-              style={styles.pwdInput}
-            />
-            <TouchableOpacity
-              onPress={() => setShowPassword((prev) => !prev)}
-              style={styles.pwdToggle}
-            >
-              <Text style={styles.pwdToggleText}>{showPassword ? 'Sembunyi' : 'Lihat'}</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.inputLabel}>Kata Sandi</Text>
+            <TouchableOpacity onPress={() => setShowPassword((prev) => !prev)}>
+              <Text style={styles.pwdToggleText}>
+                {showPassword ? 'Sembunyikan' : 'Tampilkan'}
+              </Text>
             </TouchableOpacity>
           </View>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            placeholder="••••••••"
+            placeholderTextColor="#a1a1aa"
+            style={[styles.input, { marginBottom: 18 }]}
+          />
 
           <TouchableOpacity
             style={[styles.loginBtn, submitting && { opacity: 0.7 }]}
@@ -130,31 +130,47 @@ export const LoginScreen: React.FC = () => {
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color="#ffffff" />
+              <ActivityIndicator color="#ffffff" size="small" />
             ) : (
-              <Text style={styles.loginBtnText}>Masuk ke Sistem</Text>
+              <Text style={styles.loginBtnText}>Masuk</Text>
             )}
           </TouchableOpacity>
 
-          <View style={styles.quickBox}>
-            <Text style={styles.quickTitle}>Akun Uji Cepat (Bagian 5.2):</Text>
-            <View style={styles.quickRow}>
-              {QUICK_ACCOUNTS.map((acc) => (
-                <TouchableOpacity
-                  key={acc.u}
-                  style={styles.quickChip}
-                  onPress={() => {
-                    setUsername(acc.u);
-                    setPassword(acc.p);
-                    setErrorMsg(null);
-                  }}
-                >
-                  <Text style={styles.quickChipText}>{acc.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+          {/* Daftar Akun Pengujian Ringkas */}
+          <View style={styles.demoSection}>
+            <TouchableOpacity
+              style={styles.demoHeader}
+              onPress={() => setShowDemoList((v) => !v)}
+            >
+              <Text style={styles.demoHeaderText}>Akun pengujian cepat</Text>
+              <Text style={styles.demoHeaderArrow}>{showDemoList ? 'Tutup ▴' : 'Pilih ▾'}</Text>
+            </TouchableOpacity>
+
+            {showDemoList && (
+              <View style={styles.demoList}>
+                {QUICK_ACCOUNTS.map((acc) => (
+                  <TouchableOpacity
+                    key={acc.u}
+                    style={styles.demoRow}
+                    onPress={() => {
+                      setUsername(acc.u);
+                      setPassword(acc.p);
+                      setErrorMsg(null);
+                    }}
+                  >
+                    <View>
+                      <Text style={styles.demoUser}>{acc.u}</Text>
+                      <Text style={styles.demoRole}>{acc.role}</Text>
+                    </View>
+                    <Text style={styles.demoBadge}>{acc.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
           </View>
         </View>
+
+        <Text style={styles.footerText}>Diskominfo Kabupaten Lampung Utara</Text>
       </ScrollView>
 
       <ApiSettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
@@ -165,87 +181,79 @@ export const LoginScreen: React.FC = () => {
 const styles = StyleSheet.create({
   outer: {
     flex: 1,
-    backgroundColor: '#0f2942',
+    backgroundColor: '#fafafa',
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: 22,
-  },
-  logoCard: {
-    width: 84,
-    height: 84,
-    borderRadius: 20,
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    padding: 8,
-  },
-  logoImage: {
-    width: '100%',
-    height: '100%',
-  },
-  appTitle: {
-    color: '#ffffff',
-    fontSize: 21,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  appSubtitle: {
-    color: '#cbd5e1',
-    fontSize: 12.5,
-    textAlign: 'center',
-    lineHeight: 18,
-    paddingHorizontal: 10,
+    paddingTop: 48,
   },
   card: {
     backgroundColor: '#ffffff',
-    borderRadius: 18,
-    padding: 20,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e4e4e7',
+    padding: 22,
+  },
+  brandSection: {
+    marginBottom: 18,
+  },
+  logoImage: {
+    width: 82,
+    height: 82,
+    marginBottom: 12,
+  },
+  appTitle: {
+    color: '#18181b',
+    fontSize: 19,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    marginBottom: 4,
+  },
+  appSubtitle: {
+    color: '#71717a',
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   serverBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#fafafa',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#e4e4e7',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
     marginBottom: 16,
-    gap: 8,
+    gap: 9,
+  },
+  serverDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#10b981',
   },
   serverLabel: {
-    fontSize: 11,
-    color: '#64748b',
-    fontWeight: '600',
+    fontSize: 10.5,
+    color: '#71717a',
+    fontWeight: '500',
   },
   serverUrl: {
-    fontSize: 12.5,
-    color: '#0f172a',
-    fontWeight: '700',
-  },
-  serverBtn: {
-    backgroundColor: '#e0f2fe',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  serverBtnText: {
-    color: '#0369a1',
     fontSize: 12,
-    fontWeight: '700',
+    color: '#18181b',
+    fontWeight: '600',
+  },
+  serverAction: {
+    color: '#3f3f46',
+    fontSize: 12,
+    fontWeight: '600',
   },
   errorBox: {
-    backgroundColor: '#fee2e2',
+    backgroundColor: '#fef2f2',
     borderWidth: 1,
-    borderColor: '#fca5a5',
-    borderRadius: 10,
+    borderColor: '#fecaca',
+    borderRadius: 9,
     padding: 11,
     marginBottom: 14,
   },
@@ -253,89 +261,104 @@ const styles = StyleSheet.create({
     color: '#b91c1c',
     fontSize: 12.5,
     lineHeight: 18,
-    fontWeight: '500',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   inputLabel: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: '#1e293b',
+    color: '#3f3f46',
+    marginBottom: 6,
+  },
+  pwdToggleText: {
+    fontSize: 12,
+    color: '#71717a',
+    fontWeight: '500',
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
+    borderColor: '#d4d4d8',
+    borderRadius: 9,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 10,
     fontSize: 14,
-    color: '#0f172a',
+    color: '#18181b',
     marginBottom: 14,
     backgroundColor: '#ffffff',
   },
-  pwdWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    marginBottom: 18,
-    backgroundColor: '#ffffff',
-  },
-  pwdInput: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 14,
-    color: '#0f172a',
-  },
-  pwdToggle: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  pwdToggleText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#0d9488',
-  },
   loginBtn: {
-    backgroundColor: '#0f2942',
-    borderRadius: 11,
-    paddingVertical: 13,
+    backgroundColor: '#18181b',
+    borderRadius: 9,
+    paddingVertical: 12.5,
     alignItems: 'center',
   },
   loginBtnText: {
     color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14.5,
+    fontWeight: '600',
   },
-  quickBox: {
+  demoSection: {
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#f4f4f5',
   },
-  quickTitle: {
-    fontSize: 11.5,
-    color: '#64748b',
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  quickRow: {
+  demoHeader: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  demoHeaderText: {
+    fontSize: 12,
+    color: '#71717a',
+    fontWeight: '500',
+  },
+  demoHeaderArrow: {
+    fontSize: 12,
+    color: '#52525b',
+    fontWeight: '600',
+  },
+  demoList: {
+    marginTop: 10,
     gap: 6,
   },
-  quickChip: {
-    backgroundColor: '#f1f5f9',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
+  demoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 11,
+    paddingVertical: 8,
     borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: '#fafafa',
+    borderWidth: 1,
+    borderColor: '#e4e4e7',
   },
-  quickChipText: {
-    fontSize: 11.5,
-    color: '#334155',
+  demoUser: {
+    fontSize: 12.5,
     fontWeight: '600',
+    color: '#18181b',
+  },
+  demoRole: {
+    fontSize: 11,
+    color: '#71717a',
+  },
+  demoBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#3f3f46',
+    backgroundColor: '#f4f4f5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  footerText: {
+    marginTop: 16,
+    textAlign: 'center',
+    fontSize: 11.5,
+    color: '#a1a1aa',
   },
 });

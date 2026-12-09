@@ -12,7 +12,7 @@ Prototipe *end-to-end* (Aplikasi Web, REST API, Database Relasional, dan Aplikas
 | **Framework Backend & Web** | **Laravel 11.57** (PHP 8.2+) + **Laravel Sanctum 4.4** |
 | **Frontend Website** | **HTML5, CSS3, JavaScript (Fetch API), Bootstrap 5.3.3, DataTables 1.13** |
 | **Database** | **MySQL 8.0+ / MariaDB 10.6+** (Zona waktu `Asia/Jakarta`) |
-| **Framework Mobile** | **React Native 0.88.2 (Expo SDK 58, TypeScript 6.0)** — Target Android 10+ |
+| **Framework Mobile** | **React Native 0.88.1 (Expo SDK 58, TypeScript 6.0)** — Target Android 10+ |
 
 ---
 
@@ -242,6 +242,6 @@ curl -X GET "http://localhost:8000/api/permintaan?status=diajukan&page=1&per_pag
 | Frontend Web | `Bootstrap` & `Bootstrap Icons` | `5.3.3` / `1.11.3` | MIT — Tata letak antarmuka web responsif (360 px – desktop) & ikon |
 | Frontend Web | `Chart.js` | `4.4.3` | MIT — Visualisasi grafik batang & donat interaktif pada halaman Dashboard |
 | Frontend Web | `DataTables` + `jQuery` | `1.13.8` / `3.7.1` | MIT — Tabel interaktif (pencarian, pengurutan, paginasi) |
-| Mobile | `expo` & `react-native` | `~58.1.2` / `0.88.2` | MIT — Kerangka kerja aplikasi mobile Android lintas platform |
+| Mobile | `expo` & `react-native` | `~58.1.2` / `0.88.1` | MIT — Kerangka kerja aplikasi mobile Android lintas platform |
 | Mobile | `expo-secure-store` | `~58.0.4` | MIT — Penyimpanan terenkripsi Keystore Android untuk token Bearer |
 | Mobile | `expo-build-properties` | `~58.0.12` | MIT — Konfigurasi SDK Android & dukungan koneksi HTTP LAN lokal |

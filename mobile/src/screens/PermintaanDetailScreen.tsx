@@ -25,6 +25,14 @@ interface Props {
   onUpdated: () => void;
 }
 
+const STEPPER_STAGES: { key: Exclude<PermintaanStatus, 'ditolak'>; short: string }[] = [
+  { key: 'diajukan', short: 'Diajukan' },
+  { key: 'diverifikasi', short: 'Verifikasi' },
+  { key: 'disetujui', short: 'Disetujui' },
+  { key: 'dikerjakan', short: 'Proses' },
+  { key: 'selesai', short: 'Selesai' },
+];
+
 export const PermintaanDetailScreen: React.FC<Props> = ({
   permintaanId,
   onBack,
@@ -106,28 +114,33 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
     }
   };
 
+  const currentStageIdx = detail
+    ? STEPPER_STAGES.findIndex((s) => s.key === detail.status)
+    : -1;
+
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      {/* Sub-header bersih */}
+      <View style={styles.subHeader}>
         <TouchableOpacity onPress={onBack} style={styles.backBtn}>
           <Text style={styles.backText}>← Kembali</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          Detail Permintaan
+        <Text style={styles.subHeaderCode} numberOfLines={1}>
+          {detail?.nomor || 'Detail Permintaan'}
         </Text>
         <TouchableOpacity onPress={loadDetail} style={styles.refreshBtn}>
-          <Text style={styles.refreshText}>Muat Ulang</Text>
+          <Text style={styles.refreshText}>Segarkan</Text>
         </TouchableOpacity>
       </View>
 
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#0f2942" />
+          <ActivityIndicator size="large" color="#18181b" />
           <Text style={styles.mutedText}>Memuat detail & riwayat status...</Text>
         </View>
       ) : errorMsg || !detail ? (
         <View style={styles.centerBox}>
-          <Text style={styles.errorTitle}>Gagal Memuat Data</Text>
+          <Text style={styles.errorTitle}>Gagal Memuat Detail</Text>
           <Text style={styles.errorDesc}>{errorMsg || 'Data tidak ditemukan.'}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={loadDetail}>
             <Text style={styles.retryText}>Coba Lagi</Text>
@@ -135,10 +148,57 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scrollBody}>
+          {/* Stepper Visual 5 Tahap */}
+          <View style={styles.card}>
+            <Text style={styles.stepperHeading}>Posisi Tahapan Permintaan</Text>
+            {detail.status === 'ditolak' ? (
+              <View style={styles.rejectedBanner}>
+                <Text style={styles.rejectedBannerText}>
+                  Pengajuan ditutup dengan status Ditolak
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.stepperRow}>
+                {STEPPER_STAGES.map((st, idx) => {
+                  const passed = idx <= currentStageIdx;
+                  const active = idx === currentStageIdx;
+                  return (
+                    <View key={st.key} style={styles.stepItem}>
+                      <View
+                        style={[
+                          styles.stepCircle,
+                          passed && styles.stepCirclePassed,
+                          active && styles.stepCircleActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.stepNum,
+                            passed && styles.stepNumPassed,
+                          ]}
+                        >
+                          {idx + 1}
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          styles.stepLabel,
+                          active && styles.stepLabelActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {st.short}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+
           {/* Kartu Informasi Utama */}
           <View style={styles.card}>
             <View style={styles.badgeRow}>
-              <Text style={styles.nomorCode}>{detail.nomor}</Text>
               <StatusBadge status={detail.status} />
               <PrioritasBadge prioritas={detail.prioritas} />
             </View>
@@ -149,21 +209,21 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
             </Text>
 
             <View style={styles.metaGrid}>
-              <View style={styles.metaItem}>
+              <View style={styles.metaCell}>
                 <Text style={styles.metaLabel}>Perangkat Daerah</Text>
                 <Text style={styles.metaVal}>{detail.perangkat_daerah || '-'}</Text>
               </View>
-              <View style={styles.metaItem}>
+              <View style={styles.metaCell}>
                 <Text style={styles.metaLabel}>Pemohon</Text>
                 <Text style={styles.metaVal}>{detail.pemohon || '-'}</Text>
               </View>
-              <View style={styles.metaItem}>
-                <Text style={styles.metaLabel}>Target Penyelesaian</Text>
+              <View style={styles.metaCell}>
+                <Text style={styles.metaLabel}>Target Selesai</Text>
                 <Text style={styles.metaVal}>{detail.target_tanggal || '-'}</Text>
               </View>
-              <View style={styles.metaItem}>
-                <Text style={styles.metaLabel}>Developer Ditugaskan</Text>
-                <Text style={styles.metaVal}>{detail.developer || 'Belum Ditugaskan'}</Text>
+              <View style={styles.metaCell}>
+                <Text style={styles.metaLabel}>Developer</Text>
+                <Text style={styles.metaVal}>{detail.developer || 'Belum ditugaskan'}</Text>
               </View>
             </View>
 
@@ -173,14 +233,14 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
 
             {detail.status === 'ditolak' && detail.alasan_penolakan ? (
               <View style={styles.rejectAlert}>
-                <Text style={styles.rejectTitle}>Alasan Penolakan:</Text>
+                <Text style={styles.rejectTitle}>Alasan Penolakan</Text>
                 <Text style={styles.rejectBody}>{detail.alasan_penolakan}</Text>
               </View>
             ) : null}
 
             {detail.status === 'selesai' && detail.catatan_penyelesaian ? (
               <View style={styles.doneAlert}>
-                <Text style={styles.doneTitle}>Catatan Penyelesaian:</Text>
+                <Text style={styles.doneTitle}>Catatan Penyelesaian</Text>
                 <Text style={styles.doneBody}>{detail.catatan_penyelesaian}</Text>
               </View>
             ) : null}
@@ -192,31 +252,57 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
               <Text style={styles.sectionTitle}>
                 Lampiran Pendukung ({detail.lampiran.length})
               </Text>
-              {detail.lampiran.map((lamp) => (
-                <View key={lamp.id} style={styles.lampiranRow}>
-                  <Text style={styles.lampiranName}>{lamp.nama_file}</Text>
-                  <Text style={styles.lampiranMeta}>
-                    {lamp.ukuran_format} • {lamp.tipe}
-                  </Text>
-                </View>
-              ))}
+              {detail.lampiran.map((lamp, idx) => {
+                const isPdf = lamp.tipe.toLowerCase().includes('pdf');
+                return (
+                  <View
+                    key={lamp.id}
+                    style={[
+                      styles.lampiranRow,
+                      idx === detail.lampiran.length - 1 && { borderBottomWidth: 0 },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.fileTag,
+                        { backgroundColor: isPdf ? '#fef2f2' : '#eff6ff' },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: '700',
+                          color: isPdf ? '#dc2626' : '#1d4ed8',
+                        }}
+                      >
+                        {isPdf ? 'PDF' : 'IMG'}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.lampiranName}>{lamp.nama_file}</Text>
+                      <Text style={styles.lampiranMeta}>{lamp.ukuran_format}</Text>
+                    </View>
+                  </View>
+                );
+              })}
             </View>
           )}
 
-          {/* Tindakan Cepat Sesuai Peran (Nilai Tambah Mobile) */}
+          {/* Tindakan Cepat Sesuai Peran */}
           {((user?.peran === 'admin' && detail.status === 'diajukan') ||
             (user?.peran === 'developer' &&
               (detail.status === 'disetujui' || detail.status === 'dikerjakan'))) && (
             <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Tindakan Cepat ({user?.peran_label})</Text>
+              <Text style={styles.sectionTitle}>Tindak Lanjut ({user?.peran_label})</Text>
               <TextInput
                 value={noteInput}
                 onChangeText={setNoteInput}
                 placeholder={
                   detail.status === 'diajukan'
-                    ? 'Catatan verifikasi atau alasan penolakan (wajib bila ditolak)...'
-                    : 'Tulis catatan progres atau catatan penyelesaian...'
+                    ? 'Catatan verifikasi atau alasan penolakan...'
+                    : 'Catatan progres atau catatan penyelesaian...'
                 }
+                placeholderTextColor="#a1a1aa"
                 multiline
                 style={styles.noteInput}
               />
@@ -224,43 +310,59 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
               {user?.peran === 'admin' && detail.status === 'diajukan' && (
                 <View style={styles.actionRow}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: '#0284c7' }]}
+                    style={[styles.actionBtn, { backgroundColor: '#18181b' }]}
                     onPress={() => handleTransition('diverifikasi')}
                     disabled={actionLoading}
                   >
                     <Text style={styles.actionBtnText}>Verifikasi</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: '#dc2626' }]}
+                    style={[
+                      styles.actionBtn,
+                      {
+                        backgroundColor: '#ffffff',
+                        borderWidth: 1,
+                        borderColor: '#fecaca',
+                      },
+                    ]}
                     onPress={() => handleTransition('ditolak')}
                     disabled={actionLoading}
                   >
-                    <Text style={styles.actionBtnText}>Tolak</Text>
+                    <Text style={[styles.actionBtnText, { color: '#dc2626' }]}>Tolak</Text>
                   </TouchableOpacity>
                 </View>
               )}
 
               {user?.peran === 'developer' && detail.status === 'disetujui' && (
                 <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: '#d97706' }]}
+                  style={[styles.actionBtn, { backgroundColor: '#18181b' }]}
                   onPress={() => handleTransition('dikerjakan')}
                   disabled={actionLoading}
                 >
-                  <Text style={styles.actionBtnText}>Mulai Kerjakan (Status: Dikerjakan)</Text>
+                  <Text style={styles.actionBtnText}>Mulai Kerjakan</Text>
                 </TouchableOpacity>
               )}
 
               {user?.peran === 'developer' && detail.status === 'dikerjakan' && (
                 <View style={styles.actionRow}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: '#334155' }]}
+                    style={[
+                      styles.actionBtn,
+                      {
+                        backgroundColor: '#ffffff',
+                        borderWidth: 1,
+                        borderColor: '#d4d4d8',
+                      },
+                    ]}
                     onPress={handleAddProgres}
                     disabled={actionLoading}
                   >
-                    <Text style={styles.actionBtnText}>+ Catatan Progres</Text>
+                    <Text style={[styles.actionBtnText, { color: '#18181b' }]}>
+                      + Simpan Progres
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: '#16a34a' }]}
+                    style={[styles.actionBtn, { backgroundColor: '#18181b' }]}
                     onPress={() => handleTransition('selesai')}
                     disabled={actionLoading}
                   >
@@ -271,7 +373,7 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
             </View>
           )}
 
-          {/* Riwayat Perubahan Status */}
+          {/* Riwayat Status Berwarna */}
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>
               Riwayat Status ({detail.riwayat_status?.length || 0})
@@ -339,8 +441,8 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
                       </Text>
                     </View>
                     <Text style={styles.timelineActor}>
-                      Oleh: {rw.oleh || '-'}{' '}
-                      {rw.peran_pelaku ? `(${rw.peran_pelaku})` : ''}
+                      Oleh {rw.oleh || '-'}{' '}
+                      {rw.peran_pelaku ? `· ${rw.peran_pelaku}` : ''}
                     </Text>
                     {rw.catatan ? (
                       <View
@@ -370,41 +472,40 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#fafafa',
   },
-  header: {
-    backgroundColor: '#0f2942',
-    paddingTop: 42,
-    paddingBottom: 14,
+  subHeader: {
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e4e4e7',
+    paddingVertical: 12,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   backBtn: {
-    paddingVertical: 4,
+    paddingVertical: 3,
     paddingRight: 10,
   },
   backText: {
-    color: '#5eead4',
-    fontWeight: '700',
-    fontSize: 14,
+    color: '#18181b',
+    fontWeight: '600',
+    fontSize: 13.5,
   },
-  headerTitle: {
-    color: '#ffffff',
-    fontWeight: '700',
-    fontSize: 16,
-    flex: 1,
-    textAlign: 'center',
+  subHeaderCode: {
+    color: '#52525b',
+    fontWeight: '600',
+    fontSize: 13.5,
   },
   refreshBtn: {
-    paddingVertical: 4,
+    paddingVertical: 3,
     paddingLeft: 10,
   },
   refreshText: {
-    color: '#cbd5e1',
+    color: '#71717a',
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   centerBox: {
     flex: 1,
@@ -414,43 +515,106 @@ const styles = StyleSheet.create({
   },
   mutedText: {
     marginTop: 10,
-    color: '#64748b',
-    fontSize: 13.5,
+    color: '#71717a',
+    fontSize: 13,
   },
   errorTitle: {
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '700',
-    color: '#b91c1c',
+    color: '#18181b',
     marginBottom: 6,
   },
   errorDesc: {
-    fontSize: 13,
-    color: '#475569',
+    fontSize: 12.5,
+    color: '#71717a',
     textAlign: 'center',
     marginBottom: 16,
-    lineHeight: 19,
+    lineHeight: 18,
   },
   retryBtn: {
-    backgroundColor: '#0f2942',
-    paddingHorizontal: 20,
+    backgroundColor: '#18181b',
+    paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 9,
   },
   retryText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scrollBody: {
-    padding: 14,
+    padding: 16,
     paddingBottom: 32,
   },
   card: {
     backgroundColor: '#ffffff',
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#e4e4e7',
+  },
+  stepperHeading: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#71717a',
+    marginBottom: 12,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  stepItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  stepCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#f4f4f5',
+    borderWidth: 1,
+    borderColor: '#d4d4d8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 5,
+  },
+  stepCirclePassed: {
+    backgroundColor: '#e4e4e7',
+    borderColor: '#a1a1aa',
+  },
+  stepCircleActive: {
+    backgroundColor: '#18181b',
+    borderColor: '#18181b',
+  },
+  stepNum: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#71717a',
+  },
+  stepNumPassed: {
+    color: '#ffffff',
+  },
+  stepLabel: {
+    fontSize: 10.5,
+    color: '#a1a1aa',
+    fontWeight: '500',
+  },
+  stepLabelActive: {
+    color: '#18181b',
+    fontWeight: '700',
+  },
+  rejectedBanner: {
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  rejectedBannerText: {
+    color: '#b91c1c',
+    fontSize: 12.5,
+    fontWeight: '600',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -459,73 +623,68 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 10,
   },
-  nomorCode: {
-    backgroundColor: '#0f172a',
-    color: '#ffffff',
-    fontSize: 11.5,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
   judul: {
-    fontSize: 17,
+    fontSize: 16.5,
     fontWeight: '700',
-    color: '#0f172a',
-    lineHeight: 23,
+    color: '#18181b',
+    lineHeight: 22,
   },
   jenisText: {
-    fontSize: 12.5,
-    color: '#0d9488',
-    fontWeight: '600',
+    fontSize: 12,
+    color: '#71717a',
+    fontWeight: '500',
     marginTop: 4,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   metaGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: 10,
+    rowGap: 12,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#f4f4f5',
   },
-  metaItem: {
+  metaCell: {
     width: '50%',
     paddingRight: 8,
   },
   metaLabel: {
     fontSize: 11,
-    color: '#64748b',
+    color: '#71717a',
   },
   metaVal: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#1e293b',
-    marginTop: 1,
+    color: '#18181b',
+    marginTop: 2,
   },
   divider: {
-    height: 1,
-    backgroundColor: '#e2e8f0',
-    marginVertical: 14,
+    height: 12,
   },
   sectionTitle: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#18181b',
     marginBottom: 8,
   },
   descText: {
     fontSize: 13.5,
-    color: '#334155',
+    color: '#27272a',
     lineHeight: 20,
   },
   rejectAlert: {
-    marginTop: 12,
-    backgroundColor: '#fee2e2',
-    borderRadius: 10,
+    marginTop: 14,
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderRadius: 9,
     padding: 12,
   },
   rejectTitle: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#991b1b',
+    color: '#b91c1c',
     marginBottom: 3,
   },
   rejectBody: {
@@ -534,47 +693,59 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   doneAlert: {
-    marginTop: 12,
-    backgroundColor: '#dcfce7',
-    borderRadius: 10,
+    marginTop: 14,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    borderRadius: 9,
     padding: 12,
   },
   doneTitle: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#166534',
+    color: '#047857',
     marginBottom: 3,
   },
   doneBody: {
     fontSize: 12.5,
-    color: '#14532d',
+    color: '#064e3b',
     lineHeight: 18,
   },
   lampiranRow: {
-    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#f4f4f5',
+  },
+  fileTag: {
+    width: 38,
+    height: 34,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   lampiranName: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#1e293b',
+    color: '#18181b',
   },
   lampiranMeta: {
     fontSize: 11.5,
-    color: '#64748b',
-    marginTop: 2,
+    color: '#71717a',
+    marginTop: 1,
   },
   noteInput: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
+    borderColor: '#d4d4d8',
+    borderRadius: 9,
     padding: 10,
-    minHeight: 72,
+    minHeight: 74,
     textAlignVertical: 'top',
     fontSize: 13.5,
-    color: '#0f172a',
-    backgroundColor: '#f8fafc',
+    color: '#18181b',
+    backgroundColor: '#fafafa',
     marginBottom: 10,
   },
   actionRow: {
@@ -584,12 +755,12 @@ const styles = StyleSheet.create({
   actionBtn: {
     flex: 1,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: 9,
     alignItems: 'center',
   },
   actionBtnText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
   },
   timelineRow: {
@@ -600,18 +771,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dot: {
-    width: 12,
-    height: 12,
+    width: 11,
+    height: 11,
     borderRadius: 6,
-    backgroundColor: '#0d9488',
     borderWidth: 2,
-    borderColor: '#99f6e4',
     marginTop: 4,
   },
   line: {
     flex: 1,
     width: 2,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#e4e4e7',
     marginVertical: 2,
   },
   timelineContent: {
@@ -639,12 +808,12 @@ const styles = StyleSheet.create({
   },
   miniStatusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   initialTag: {
     fontSize: 11,
-    color: '#475569',
-    backgroundColor: '#f1f5f9',
+    color: '#52525b',
+    backgroundColor: '#f4f4f5',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -652,35 +821,28 @@ const styles = StyleSheet.create({
   },
   arrowSep: {
     fontSize: 12,
-    color: '#94a3b8',
+    color: '#a1a1aa',
     marginHorizontal: 2,
-  },
-  timelineTransition: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0f172a',
   },
   timelineTime: {
     fontSize: 11,
-    color: '#64748b',
+    color: '#71717a',
   },
   timelineActor: {
     fontSize: 12,
-    color: '#475569',
+    color: '#71717a',
     marginTop: 4,
   },
   catatanBox: {
     marginTop: 6,
-    backgroundColor: '#f8fafc',
     borderWidth: 1,
     borderLeftWidth: 3,
-    borderColor: '#e2e8f0',
     borderRadius: 8,
     padding: 9,
   },
   catatanText: {
     fontSize: 12.5,
-    color: '#1e293b',
+    color: '#18181b',
     lineHeight: 18,
   },
 });

@@ -195,15 +195,15 @@ const styles = StyleSheet.create({
   },
   testBtn: {
     borderWidth: 1,
-    borderColor: '#0f2942',
+    borderColor: '#d4d4d8',
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
     marginBottom: 14,
   },
   testBtnText: {
-    color: '#0f2942',
-    fontWeight: '700',
+    color: '#18181b',
+    fontWeight: '600',
     fontSize: 13.5,
   },
   footerRow: {
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 11,
     borderRadius: 10,
-    backgroundColor: '#0f2942',
+    backgroundColor: '#18181b',
     alignItems: 'center',
   },
   saveText: {

@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,20 +10,24 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { ApiSettingsModal } from '../components/ApiSettingsModal';
-import { PrioritasBadge, StatusBadge } from '../components/StatusBadge';
+import {
+  PrioritasBadge,
+  StatusBadge,
+  StatusProgressBar,
+} from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import {
-  DashboardSummary,
   JENIS_LABELS,
   PermintaanItem,
   PermintaanStatus,
 } from '../models/types';
 import { ApiError, apiService } from '../services/apiService';
-import { CreatePermintaanModal } from './CreatePermintaanModal';
 
 interface Props {
+  initialStatusFilter: PermintaanStatus | '';
   onSelectPermintaan: (id: number) => void;
+  onOpenCreate: () => void;
+  onOpenServerSettings: () => void;
   refreshTrigger: number;
 }
 
@@ -40,13 +42,18 @@ const FILTER_TABS: { key: PermintaanStatus | ''; label: string }[] = [
 ];
 
 export const PermintaanListScreen: React.FC<Props> = ({
+  initialStatusFilter,
   onSelectPermintaan,
+  onOpenCreate,
+  onOpenServerSettings,
   refreshTrigger,
 }) => {
-  const { user, logout, apiBaseUrl } = useAuth();
+  const { user, apiBaseUrl } = useAuth();
   const [items, setItems] = useState<PermintaanItem[]>([]);
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [statusFilter, setStatusFilter] = useState<PermintaanStatus | ''>('');
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [statusFilter, setStatusFilter] = useState<PermintaanStatus | ''>(
+    initialStatusFilter
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -54,8 +61,10 @@ export const PermintaanListScreen: React.FC<Props> = ({
     message: string;
     isNetwork: boolean;
   } | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
 
   const fetchData = useCallback(
     async (isPullRefresh = false) => {
@@ -67,20 +76,15 @@ export const PermintaanListScreen: React.FC<Props> = ({
       setErrorState(null);
 
       try {
-        const [listRes, dashRes] = await Promise.all([
-          apiService.getPermintaanList({
-            status: statusFilter,
-            search: searchQuery,
-            page: 1,
-            per_page: 50,
-          }),
-          apiService.getDashboard().catch(() => null),
-        ]);
+        const listRes = await apiService.getPermintaanList({
+          status: statusFilter,
+          search: searchQuery,
+          page: 1,
+          per_page: 50,
+        });
 
         setItems(listRes.data || []);
-        if (dashRes) {
-          setSummary(dashRes);
-        }
+        setTotalCount(listRes.meta?.total ?? (listRes.data?.length || 0));
       } catch (err: unknown) {
         const isNet = err instanceof ApiError ? err.isNetworkError : true;
         const msg =
@@ -100,17 +104,6 @@ export const PermintaanListScreen: React.FC<Props> = ({
     fetchData(false);
   }, [fetchData, refreshTrigger]);
 
-  const confirmLogout = () => {
-    Alert.alert('Keluar Sistem', 'Apakah Anda yakin ingin keluar dan mencabut sesi token?', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Keluar',
-        style: 'destructive',
-        onPress: () => logout(),
-      },
-    ]);
-  };
-
   const renderItem = ({ item }: { item: PermintaanItem }) => (
     <TouchableOpacity
       style={styles.card}
@@ -126,15 +119,17 @@ export const PermintaanListScreen: React.FC<Props> = ({
         {item.judul}
       </Text>
 
-      <Text style={styles.opdText}>
-        {item.perangkat_daerah || '-'} •{' '}
+      <Text style={styles.opdText} numberOfLines={1}>
+        {item.perangkat_daerah || '-'} ·{' '}
         {item.jenis_label || JENIS_LABELS[item.jenis] || item.jenis}
       </Text>
 
-      <View style={styles.cardBottomRow}>
+      <StatusProgressBar status={item.status} />
+
+      <View style={styles.cardFooter}>
         <PrioritasBadge prioritas={item.prioritas} />
         <Text style={styles.dateText}>
-          Target: {item.target_tanggal || '-'}
+          Target {item.target_tanggal || '-'}
         </Text>
       </View>
     </TouchableOpacity>
@@ -142,89 +137,37 @@ export const PermintaanListScreen: React.FC<Props> = ({
 
   return (
     <View style={styles.container}>
-      {/* Header Utama */}
-      <View style={styles.header}>
-        <View style={styles.headerBrandBox}>
-          <Image
-            source={require('../../assets/logo-mark.png')}
-            style={styles.headerLogo}
-            resizeMode="contain"
+      {/* Bar Pencarian & Tombol Ajukan */}
+      <View style={styles.topControls}>
+        <View style={styles.searchBox}>
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Cari nomor atau judul..."
+            placeholderTextColor="#a1a1aa"
+            returnKeyType="search"
+            onSubmitEditing={() => fetchData(false)}
+            style={styles.searchInput}
           />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.greeting} numberOfLines={1}>
-            {user?.nama || 'Pengguna'}
-          </Text>
-          <Text style={styles.roleInfo} numberOfLines={1}>
-            {user?.peran_label}
-            {user?.perangkat_daerah ? ` • ${user.perangkat_daerah}` : ''}
-          </Text>
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              style={styles.clearBtn}
+            >
+              <Text style={styles.clearText}>✕</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={() => setSettingsOpen(true)}
-          >
-            <Text style={styles.iconBtnText}>Server</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.logoutBtn} onPress={confirmLogout}>
-            <Text style={styles.logoutBtnText}>Keluar</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Ringkasan Cepat Ponsel (Skenario Kepala Bidang / Operator / Developer) */}
-      {summary && (
-        <View style={styles.summaryStrip}>
-          <View style={styles.summaryCell}>
-            <Text style={styles.summaryNum}>{summary.total}</Text>
-            <Text style={styles.summaryLbl}>Total</Text>
-          </View>
-          <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: '#0369a1' }]}>
-              {(summary.per_status?.diajukan || 0) + (summary.per_status?.diverifikasi || 0)}
-            </Text>
-            <Text style={styles.summaryLbl}>Antrean</Text>
-          </View>
-          <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: '#b45309' }]}>
-              {(summary.per_status?.disetujui || 0) + (summary.per_status?.dikerjakan || 0)}
-            </Text>
-            <Text style={styles.summaryLbl}>Proses</Text>
-          </View>
-          <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: '#15803d' }]}>
-              {summary.per_status?.selesai || 0}
-            </Text>
-            <Text style={styles.summaryLbl}>Selesai</Text>
-          </View>
-        </View>
-      )}
-
-      {/* Pencarian & Tombol Ajukan (Operator) */}
-      <View style={styles.searchBarRow}>
-        <TextInput
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder="Cari nomor atau judul permintaan..."
-          placeholderTextColor="#94a3b8"
-          returnKeyType="search"
-          onSubmitEditing={() => fetchData(false)}
-          style={styles.searchInput}
-        />
         {user?.peran === 'operator' && (
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => setCreateOpen(true)}
-          >
+          <TouchableOpacity style={styles.addBtn} onPress={onOpenCreate}>
             <Text style={styles.addBtnText}>+ Ajukan</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Filter Tab Status */}
-      <View style={styles.filterWrapper}>
+      {/* Filter Status Horizontal */}
+      <View style={styles.filterContainer}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -247,11 +190,30 @@ export const PermintaanListScreen: React.FC<Props> = ({
         </ScrollView>
       </View>
 
-      {/* Konten Utama: Loading / Galat Jaringan / Data Kosong / Daftar Permintaan */}
+      {/* Keterangan Jumlah Data */}
+      {!loading && !errorState && (
+        <View style={styles.countBar}>
+          <Text style={styles.countText}>
+            Menampilkan {items.length} dari {totalCount} permintaan
+          </Text>
+          {(statusFilter !== '' || searchQuery !== '') && (
+            <TouchableOpacity
+              onPress={() => {
+                setStatusFilter('');
+                setSearchQuery('');
+              }}
+            >
+              <Text style={styles.resetFilterLink}>Reset filter</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* Konten: Loading / Galat Jaringan / Kosong / Daftar Kartu */}
       {loading && !refreshing ? (
         <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color="#0f2942" />
-          <Text style={styles.stateSub}>Memuat daftar permintaan...</Text>
+          <ActivityIndicator size="large" color="#18181b" />
+          <Text style={styles.stateSub}>Memuat data permintaan...</Text>
         </View>
       ) : errorState ? (
         <View style={styles.stateContainer}>
@@ -259,7 +221,7 @@ export const PermintaanListScreen: React.FC<Props> = ({
             <Text style={styles.errorIcon}>!</Text>
           </View>
           <Text style={styles.stateTitle}>
-            {errorState.isNetwork ? 'Galat Koneksi Jaringan' : 'Gagal Memuat Data'}
+            {errorState.isNetwork ? 'Tidak Dapat Terhubung' : 'Gagal Memuat Data'}
           </Text>
           <Text style={styles.stateSub}>{errorState.message}</Text>
           <View style={styles.errorBtnRow}>
@@ -271,9 +233,9 @@ export const PermintaanListScreen: React.FC<Props> = ({
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.retrySecondaryBtn}
-              onPress={() => setSettingsOpen(true)}
+              onPress={onOpenServerSettings}
             >
-              <Text style={styles.retrySecondaryText}>Atur Server API</Text>
+              <Text style={styles.retrySecondaryText}>Atur Server</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -289,26 +251,19 @@ export const PermintaanListScreen: React.FC<Props> = ({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => fetchData(true)}
-              colors={['#0f2942', '#0d9488']}
+              colors={['#18181b']}
             />
           }
           ListEmptyComponent={
             <View style={styles.stateContainer}>
-              <Text style={styles.stateTitle}>Tidak Ada Data Permintaan</Text>
+              <Text style={styles.stateTitle}>Data Tidak Ditemukan</Text>
               <Text style={styles.stateSub}>
-                Belum ditemukan permintaan aplikasi untuk filter yang dipilih. Tarik layar ke bawah untuk memuat ulang.
+                Tidak ada permintaan untuk filter saat ini. Tarik layar ke bawah untuk menyegarkan.
               </Text>
             </View>
           }
         />
       )}
-
-      <ApiSettingsModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <CreatePermintaanModal
-        visible={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreated={() => fetchData(false)}
-      />
     </View>
   );
 };
@@ -316,145 +271,96 @@ export const PermintaanListScreen: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#fafafa',
   },
-  header: {
-    backgroundColor: '#0f2942',
-    paddingTop: 42,
-    paddingBottom: 14,
+  topControls: {
+    flexDirection: 'row',
     paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerBrandBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 9,
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-  },
-  headerLogo: {
-    width: '100%',
-    height: '100%',
-  },
-  greeting: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  roleInfo: {
-    color: '#94a3b8',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  iconBtn: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  iconBtnText: {
-    color: '#e2e8f0',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  logoutBtn: {
-    backgroundColor: '#dc2626',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  logoutBtnText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  summaryStrip: {
-    flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-  },
-  summaryCell: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  summaryNum: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  summaryLbl: {
-    fontSize: 11,
-    color: '#64748b',
-    fontWeight: '600',
-  },
-  searchBarRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 14,
     paddingTop: 12,
     gap: 8,
   },
-  searchInput: {
+  searchBox: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#d4d4d8',
     borderRadius: 10,
     paddingHorizontal: 12,
+  },
+  searchInput: {
+    flex: 1,
     paddingVertical: 9,
     fontSize: 13.5,
-    color: '#0f172a',
+    color: '#18181b',
+  },
+  clearBtn: {
+    paddingLeft: 8,
+    paddingVertical: 4,
+  },
+  clearText: {
+    fontSize: 13,
+    color: '#71717a',
   },
   addBtn: {
-    backgroundColor: '#0d9488',
+    backgroundColor: '#18181b',
     borderRadius: 10,
     paddingHorizontal: 14,
     justifyContent: 'center',
   },
   addBtnText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
   },
-  filterWrapper: {
-    paddingVertical: 10,
+  filterContainer: {
+    paddingTop: 10,
+    paddingBottom: 6,
   },
   filterScroll: {
-    paddingHorizontal: 14,
-    gap: 8,
+    paddingHorizontal: 16,
+    gap: 7,
   },
   filterChip: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    paddingHorizontal: 13,
+    borderColor: '#e4e4e7',
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
   },
   filterChipActive: {
-    backgroundColor: '#0f2942',
-    borderColor: '#0f2942',
+    backgroundColor: '#18181b',
+    borderColor: '#18181b',
   },
   filterText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#475569',
+    color: '#52525b',
   },
   filterTextActive: {
     color: '#ffffff',
   },
+  countBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  countText: {
+    fontSize: 11.5,
+    color: '#71717a',
+  },
+  resetFilterLink: {
+    fontSize: 11.5,
+    color: '#18181b',
+    fontWeight: '600',
+  },
   listContent: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
+    paddingTop: 4,
     paddingBottom: 24,
   },
   emptyListContent: {
@@ -464,11 +370,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#ffffff',
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 12,
+    padding: 15,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#e4e4e7',
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -477,34 +383,37 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   nomor: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0f2942',
-    backgroundColor: '#e2e8f0',
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#3f3f46',
+    backgroundColor: '#f4f4f5',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   judul: {
-    fontSize: 15,
+    fontSize: 14.5,
     fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: 5,
-    lineHeight: 21,
+    color: '#18181b',
+    lineHeight: 20,
+    marginBottom: 4,
   },
   opdText: {
-    fontSize: 12.5,
-    color: '#64748b',
-    marginBottom: 10,
+    fontSize: 12,
+    color: '#71717a',
   },
-  cardBottomRow: {
+  cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#f4f4f5',
   },
   dateText: {
     fontSize: 11.5,
-    color: '#475569',
+    color: '#71717a',
     fontWeight: '500',
   },
   stateContainer: {
@@ -514,31 +423,32 @@ const styles = StyleSheet.create({
     padding: 26,
   },
   errorCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#fee2e2',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#fef2f2',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   errorIcon: {
     color: '#dc2626',
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
   },
   stateTitle: {
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#18181b',
     marginBottom: 6,
     textAlign: 'center',
   },
   stateSub: {
-    fontSize: 13,
-    color: '#64748b',
+    fontSize: 12.5,
+    color: '#71717a',
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 18,
+    marginTop: 6,
   },
   errorBtnRow: {
     flexDirection: 'row',
@@ -546,26 +456,26 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   retryPrimaryBtn: {
-    backgroundColor: '#0f2942',
+    backgroundColor: '#18181b',
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 9,
   },
   retryPrimaryText: {
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
   },
   retrySecondaryBtn: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#d4d4d8',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 9,
   },
   retrySecondaryText: {
-    color: '#334155',
+    color: '#27272a',
     fontWeight: '600',
     fontSize: 13,
   },
