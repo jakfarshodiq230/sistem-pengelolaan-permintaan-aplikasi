@@ -1,0 +1,332 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Permintaan;
+use App\Models\RiwayatStatus;
+use App\Models\User;
+use App\Services\PermintaanStatusService;
+use App\Support\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+class PermintaanApiController extends Controller
+{
+    public function __construct(
+        private readonly PermintaanStatusService $statusService
+    ) {}
+
+    /**
+     * GET /api/permintaan
+     * Daftar permintaan sesuai hak akses; parameter opsional: status, prioritas, jenis, search, page, per_page.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', Rule::in(Permintaan::STATUS_LIST)],
+            'prioritas' => ['nullable', 'string', Rule::in(['rendah', 'sedang', 'tinggi'])],
+            'jenis' => ['nullable', 'string', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
+            'search' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $user = $request->user();
+        $perPage = (int) ($validated['per_page'] ?? 10);
+
+        $query = Permintaan::query()
+            ->with(['perangkatDaerah', 'pemohon', 'developer'])
+            ->accessibleBy($user);
+
+        if (! empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+
+        if (! empty($validated['prioritas'])) {
+            $query->where('prioritas', $validated['prioritas']);
+        }
+
+        if (! empty($validated['jenis'])) {
+            $query->where('jenis', $validated['jenis']);
+        }
+
+        if (! empty($validated['search'])) {
+            $keyword = trim($validated['search']);
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nomor', 'like', "%{$keyword}%")
+                    ->orWhere('judul', 'like', "%{$keyword}%");
+            });
+        }
+
+        $paginator = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($perPage);
+
+        $items = collect($paginator->items())
+            ->map(fn (Permintaan $item) => $this->transformSummary($item))
+            ->values()
+            ->all();
+
+        return ApiResponse::success(
+            $items,
+            'Data permintaan berhasil diambil',
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ]
+        );
+    }
+
+    /**
+     * GET /api/permintaan/{id}
+     * Detail permintaan beserta riwayat status dan lampiran.
+     * Penting: 404 bila ID tidak ada; 403 bila milik perangkat daerah lain / bukan hak aksesnya.
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        $permintaan = Permintaan::with([
+            'perangkatDaerah',
+            'pemohon',
+            'developer',
+            'riwayatStatus.user',
+            'lampiran',
+        ])->find($id);
+
+        if (! $permintaan) {
+            return ApiResponse::error('Data permintaan tidak ditemukan.', 404);
+        }
+
+        if (Gate::forUser($request->user())->denies('view', $permintaan)) {
+            return ApiResponse::error('Anda tidak berhak mengakses data permintaan ini.', 403);
+        }
+
+        return ApiResponse::success(
+            $this->transformDetail($permintaan),
+            'Detail permintaan berhasil diambil'
+        );
+    }
+
+    /**
+     * POST /api/permintaan (Endpoint nilai tambah)
+     * Operator mengajukan permintaan baru lewat API.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (Gate::forUser($user)->denies('create', Permintaan::class)) {
+            return ApiResponse::error('Hanya operator perangkat daerah yang dapat mengajukan permintaan baru.', 403);
+        }
+
+        $validated = $request->validate([
+            'judul' => ['required', 'string', 'min:5', 'max:200'],
+            'jenis' => ['required', 'string', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
+            'deskripsi' => ['required', 'string', 'min:10'],
+            'target_tanggal' => ['required', 'date', 'after_or_equal:today'],
+        ], [
+            'judul.required' => 'Judul permintaan wajib diisi.',
+            'jenis.required' => 'Jenis permintaan wajib dipilih.',
+            'jenis.in' => 'Jenis permintaan harus salah satu dari aplikasi_baru, pengembangan_fitur, atau perbaikan_bug.',
+            'deskripsi.required' => 'Deskripsi kebutuhan wajib diisi.',
+            'target_tanggal.required' => 'Target tanggal wajib diisi.',
+            'target_tanggal.after_or_equal' => 'Target tanggal tidak boleh sebelum hari ini.',
+        ]);
+
+        $permintaan = DB::transaction(function () use ($validated, $user) {
+            $item = Permintaan::create([
+                'nomor' => Permintaan::generateNomor(),
+                'judul' => $validated['judul'],
+                'jenis' => $validated['jenis'],
+                'deskripsi' => $validated['deskripsi'],
+                'target_tanggal' => $validated['target_tanggal'],
+                'status' => Permintaan::STATUS_DIAJUKAN,
+                'perangkat_daerah_id' => $user->perangkat_daerah_id,
+                'pemohon_id' => $user->id,
+            ]);
+
+            RiwayatStatus::create([
+                'permintaan_id' => $item->id,
+                'status_dari' => null,
+                'status_ke' => Permintaan::STATUS_DIAJUKAN,
+                'user_id' => $user->id,
+                'catatan' => 'Permintaan diajukan melalui API/Mobile.',
+                'waktu' => now(),
+            ]);
+
+            return $item->load(['perangkatDaerah', 'pemohon', 'developer', 'riwayatStatus.user', 'lampiran']);
+        });
+
+        return ApiResponse::success(
+            $this->transformDetail($permintaan),
+            'Permintaan berhasil diajukan.',
+            200
+        );
+    }
+
+    /**
+     * PATCH|POST /api/permintaan/{id}/status (Endpoint nilai tambah)
+     * Mengubah status permintaan sesuai aturan state machine Bagian 3.2.
+     */
+    public function updateStatus(Request $request, int $id): JsonResponse
+    {
+        $permintaan = Permintaan::find($id);
+        if (! $permintaan) {
+            return ApiResponse::error('Data permintaan tidak ditemukan.', 404);
+        }
+
+        if (Gate::forUser($request->user())->denies('view', $permintaan)) {
+            return ApiResponse::error('Anda tidak berhak mengakses permintaan ini.', 403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string'],
+            'catatan' => ['nullable', 'string', 'max:2000'],
+            'alasan_penolakan' => ['nullable', 'string', 'max:2000'],
+            'catatan_penyelesaian' => ['nullable', 'string', 'max:2000'],
+            'prioritas' => ['nullable', 'string', Rule::in(['rendah', 'sedang', 'tinggi'])],
+            'developer_id' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        $updated = $this->statusService->transition(
+            $permintaan,
+            $request->user(),
+            $validated['status'],
+            $validated
+        );
+
+        return ApiResponse::success(
+            $this->transformDetail($updated),
+            'Status permintaan berhasil diperbarui menjadi ' . $updated->status_label . '.'
+        );
+    }
+
+    /**
+     * POST /api/permintaan/{id}/progres (Endpoint nilai tambah)
+     * Developer menambahkan catatan progres saat status Dikerjakan.
+     */
+    public function addProgres(Request $request, int $id): JsonResponse
+    {
+        $permintaan = Permintaan::find($id);
+        if (! $permintaan) {
+            return ApiResponse::error('Data permintaan tidak ditemukan.', 404);
+        }
+
+        $validated = $request->validate([
+            'catatan' => ['required', 'string', 'min:3', 'max:2000'],
+        ], [
+            'catatan.required' => 'Catatan progres wajib diisi.',
+        ]);
+
+        $this->statusService->addProgressNote($permintaan, $request->user(), $validated['catatan']);
+        $permintaan->load(['perangkatDaerah', 'pemohon', 'developer', 'riwayatStatus.user', 'lampiran']);
+
+        return ApiResponse::success(
+            $this->transformDetail($permintaan),
+            'Catatan progres berhasil ditambahkan.'
+        );
+    }
+
+    /**
+     * GET /api/dashboard (Endpoint ringkasan untuk mobile Kepala Bidang / pengguna)
+     */
+    public function dashboard(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $baseQuery = Permintaan::query()->accessibleBy($user);
+
+        $total = (clone $baseQuery)->count();
+        $perStatus = [];
+        foreach (Permintaan::STATUS_LIST as $st) {
+            $perStatus[$st] = (clone $baseQuery)->where('status', $st)->count();
+        }
+
+        $perPrioritas = [
+            'tinggi' => (clone $baseQuery)->where('prioritas', 'tinggi')->count(),
+            'sedang' => (clone $baseQuery)->where('prioritas', 'sedang')->count(),
+            'rendah' => (clone $baseQuery)->where('prioritas', 'rendah')->count(),
+        ];
+
+        return ApiResponse::success([
+            'total' => $total,
+            'per_status' => $perStatus,
+            'per_prioritas' => $perPrioritas,
+        ], 'Ringkasan dashboard berhasil diambil.');
+    }
+
+    /**
+     * GET /api/developers (Daftar developer untuk penugasan Admin)
+     */
+    public function developers(): JsonResponse
+    {
+        $devs = User::where('peran', User::ROLE_DEVELOPER)
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'username', 'email']);
+
+        return ApiResponse::success($devs, 'Daftar developer berhasil diambil.');
+    }
+
+    private function transformSummary(Permintaan $item): array
+    {
+        return [
+            'id' => $item->id,
+            'nomor' => $item->nomor,
+            'judul' => $item->judul,
+            'jenis' => $item->jenis,
+            'jenis_label' => $item->jenis_label,
+            'status' => $item->status,
+            'status_label' => $item->status_label,
+            'prioritas' => $item->prioritas,
+            'prioritas_label' => $item->prioritas_label,
+            'perangkat_daerah' => $item->perangkatDaerah?->nama,
+            'perangkat_daerah_id' => $item->perangkat_daerah_id,
+            'pemohon' => $item->pemohon?->nama,
+            'developer' => $item->developer?->nama,
+            'target_tanggal' => $item->target_tanggal?->format('Y-m-d'),
+            'created_at' => $item->created_at?->timezone('Asia/Jakarta')->toIso8601String(),
+            'updated_at' => $item->updated_at?->timezone('Asia/Jakarta')->toIso8601String(),
+        ];
+    }
+
+    private function transformDetail(Permintaan $item): array
+    {
+        return array_merge($this->transformSummary($item), [
+            'deskripsi' => $item->deskripsi,
+            'alasan_penolakan' => $item->alasan_penolakan,
+            'catatan_penyelesaian' => $item->catatan_penyelesaian,
+            'pemohon_detail' => $item->pemohon ? [
+                'id' => $item->pemohon->id,
+                'nama' => $item->pemohon->nama,
+                'username' => $item->pemohon->username,
+            ] : null,
+            'developer_detail' => $item->developer ? [
+                'id' => $item->developer->id,
+                'nama' => $item->developer->nama,
+                'username' => $item->developer->username,
+            ] : null,
+            'riwayat_status' => $item->riwayatStatus->map(fn (RiwayatStatus $r) => [
+                'id' => $r->id,
+                'status_dari' => $r->status_dari,
+                'status_dari_label' => $r->status_dari_label,
+                'status_ke' => $r->status_ke,
+                'status_ke_label' => $r->status_ke_label,
+                'catatan' => $r->catatan,
+                'user_id' => $r->user_id,
+                'oleh' => $r->user?->nama,
+                'peran_pelaku' => $r->user?->peran_label,
+                'waktu' => $r->waktu?->timezone('Asia/Jakarta')->toIso8601String(),
+                'waktu_format' => $r->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
+            ])->values()->all(),
+            'lampiran' => $item->lampiran->map(fn ($l) => [
+                'id' => $l->id,
+                'nama_file' => $l->nama_file,
+                'ukuran' => $l->ukuran,
+                'ukuran_format' => $l->ukuran_format,
+                'tipe' => $l->tipe,
+            ])->values()->all(),
+        ]);
+    }
+}
