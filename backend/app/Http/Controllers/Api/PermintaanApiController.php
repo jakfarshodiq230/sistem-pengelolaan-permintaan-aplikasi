@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Lampiran;
 use App\Models\Permintaan;
 use App\Models\RiwayatStatus;
 use App\Models\User;
@@ -10,9 +11,13 @@ use App\Services\PermintaanStatusService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PermintaanApiController extends Controller
 {
@@ -269,6 +274,62 @@ class PermintaanApiController extends Controller
         return ApiResponse::success($devs, 'Daftar developer berhasil diambil.');
     }
 
+    /**
+     * GET /api/lampiran-signed/{permintaan}/{lampiran}
+     * Menyajikan berkas lampiran PDF/Gambar melalui URL bertanda tangan sementara (signed:relative).
+     */
+    public function streamSignedLampiran(Request $request, int $permintaanId, int $lampiranId): BinaryFileResponse|JsonResponse
+    {
+        $lampiran = Lampiran::where('id', $lampiranId)
+            ->where('permintaan_id', $permintaanId)
+            ->first();
+
+        if (! $lampiran || ! Storage::disk('local')->exists($lampiran->path)) {
+            return ApiResponse::error('Berkas lampiran tidak ditemukan.', 404);
+        }
+
+        $allowedInline = ['application/pdf', 'image/jpeg', 'image/png'];
+        $disposition = (! $request->boolean('download') && in_array($lampiran->tipe, $allowedInline, true))
+            ? 'inline'
+            : 'attachment';
+
+        $safeName = str_replace(['"', "\r", "\n"], '', $lampiran->nama_file);
+
+        return response()->file(Storage::disk('local')->path($lampiran->path), [
+            'Content-Type' => $lampiran->tipe,
+            'Content-Disposition' => $disposition . '; filename="' . $safeName . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Access-Control-Allow-Origin' => '*',
+        ]);
+    }
+
+    /**
+     * GET /api/lampiran-viewer/{permintaan}/{lampiran}
+     * Halaman HTML ringan berbasis PDF.js agar WebView Android/iOS dapat merender halaman PDF secara inline.
+     */
+    public function viewSignedPdfHtml(int $permintaanId, int $lampiranId): Response|JsonResponse
+    {
+        $lampiran = Lampiran::where('id', $lampiranId)
+            ->where('permintaan_id', $permintaanId)
+            ->first();
+
+        if (! $lampiran || ! Storage::disk('local')->exists($lampiran->path)) {
+            return ApiResponse::error('Berkas lampiran tidak ditemukan.', 404);
+        }
+
+        $fileUrl = URL::temporarySignedRoute(
+            'api.lampiran.signed',
+            now()->addMinutes(60),
+            ['permintaan' => $permintaanId, 'lampiran' => $lampiranId],
+            false
+        );
+
+        return response()->view('permintaan.mobile-pdf-viewer', [
+            'lampiran' => $lampiran,
+            'fileUrl' => $fileUrl,
+        ]);
+    }
+
     private function transformSummary(Permintaan $item): array
     {
         return [
@@ -326,6 +387,18 @@ class PermintaanApiController extends Controller
                 'ukuran' => $l->ukuran,
                 'ukuran_format' => $l->ukuran_format,
                 'tipe' => $l->tipe,
+                'preview_path' => URL::temporarySignedRoute(
+                    'api.lampiran.signed',
+                    now()->addMinutes(60),
+                    ['permintaan' => $item->id, 'lampiran' => $l->id],
+                    false
+                ),
+                'viewer_path' => URL::temporarySignedRoute(
+                    'api.lampiran.viewer',
+                    now()->addMinutes(60),
+                    ['permintaan' => $item->id, 'lampiran' => $l->id],
+                    false
+                ),
             ])->values()->all(),
         ]);
     }

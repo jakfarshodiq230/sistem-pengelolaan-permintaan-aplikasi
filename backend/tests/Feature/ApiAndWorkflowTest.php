@@ -98,6 +98,25 @@ class ApiAndWorkflowTest extends TestCase
             ->getJson('/api/permintaan/999999')
             ->assertStatus(404)
             ->assertJson(['success' => false]);
+
+        // Permintaan milik sendiri yang memiliki lampiran menyertakan signed preview_path & viewer_path
+        $milikSendiri = Permintaan::where('perangkat_daerah_id', $opDinas->perangkat_daerah_id)
+            ->whereHas('lampiran')
+            ->firstOrFail();
+
+        $detailRes = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/permintaan/' . $milikSendiri->id)
+            ->assertStatus(200);
+
+        $previewPath = $detailRes->json('data.lampiran.0.preview_path');
+        $viewerPath = $detailRes->json('data.lampiran.0.viewer_path');
+        $this->assertNotEmpty($previewPath);
+        $this->assertNotEmpty($viewerPath);
+
+        // Signed URL sah -> 200, sedangkan signature diubah -> 403
+        $this->get($previewPath)->assertStatus(200);
+        $this->get($viewerPath)->assertStatus(200);
+        $this->get($previewPath . 'tampered')->assertStatus(403);
     }
 
     public function test_alur_lengkap_6_status_dan_penolakan_transisi_ilegal(): void

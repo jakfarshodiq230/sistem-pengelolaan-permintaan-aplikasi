@@ -7,6 +7,16 @@ use Illuminate\Support\Facades\Route;
 // Endpoint Publik
 Route::post('/login', [AuthApiController::class, 'login'])->name('api.login');
 
+// Endpoint Pratinjau Lampiran Bertanda Tangan Kriptografis Sementara (HMAC APP_KEY, kedaluwarsa otomatis)
+Route::middleware('signed:relative')->group(function () {
+    Route::get('/lampiran-signed/{permintaan}/{lampiran}', [PermintaanApiController::class, 'streamSignedLampiran'])
+        ->whereNumber(['permintaan', 'lampiran'])
+        ->name('api.lampiran.signed');
+    Route::get('/lampiran-viewer/{permintaan}/{lampiran}', [PermintaanApiController::class, 'viewSignedPdfHtml'])
+        ->whereNumber(['permintaan', 'lampiran'])
+        ->name('api.lampiran.viewer');
+});
+
 // Endpoint Terproteksi Bearer Token (Laravel Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
     // Endpoint Wajib Bagian 4.1
