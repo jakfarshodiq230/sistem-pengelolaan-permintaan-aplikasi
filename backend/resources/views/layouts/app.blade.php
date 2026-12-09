@@ -29,6 +29,8 @@
         :root {
             --sidebar-w: 248px;
             --sidebar-collapsed-w: 68px;
+            --header-h: 58px;
+            --footer-h: 52px;
             --bg-canvas: #fafafa;
             --bg-surface: #ffffff;
             --border-subtle: #e4e4e7;
@@ -64,9 +66,17 @@
             background: var(--bg-surface);
             border-right: 1px solid var(--border-subtle);
             z-index: 1030;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
             padding: 0.85rem 0.75rem;
-            overflow-x: hidden;
             overflow-y: auto;
+            overflow-x: hidden;
         }
 
         .app-shell {
@@ -76,7 +86,7 @@
         }
 
         .sidebar-ready .app-sidebar {
-            transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s ease;
+            transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .sidebar-ready .app-shell {
@@ -90,6 +100,9 @@
 
             html.sidebar-collapsed .app-sidebar {
                 width: var(--sidebar-collapsed-w);
+            }
+
+            html.sidebar-collapsed .app-sidebar .sidebar-body {
                 padding-left: 0.5rem;
                 padding-right: 0.5rem;
             }
@@ -100,13 +113,15 @@
         }
 
         .sidebar-brand {
+            height: var(--header-h);
+            box-sizing: border-box;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             gap: 0.65rem;
-            padding: 0.25rem 0.5rem 0.85rem;
-            margin-bottom: 0.75rem;
+            padding: 0 1.1rem;
+            margin: 0;
             border-bottom: 1px solid var(--border-subtle);
-            min-height: 49px;
         }
 
         .brand-logo {
@@ -178,9 +193,13 @@
         }
 
         .sidebar-user {
-            margin-top: auto;
-            padding: 0.75rem 0.45rem 0.15rem;
+            height: var(--footer-h);
+            box-sizing: border-box;
+            flex-shrink: 0;
+            padding: 0 1rem;
+            margin: 0;
             border-top: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
             display: flex;
             align-items: center;
             gap: 0.6rem;
@@ -236,13 +255,37 @@
             }
         }
 
-        /* Topbar & Toggle Button */
+        /* Topbar, Footer & Toggle Button */
         .app-topbar {
-            background: rgba(255, 255, 255, 0.92);
+            height: var(--header-h);
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border-subtle);
-            padding: 0.68rem 1.25rem;
-            min-height: 57px;
+            padding: 0 1.25rem;
+        }
+
+        .app-footer {
+            min-height: var(--footer-h);
+            box-sizing: border-box;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 0.5rem 1.25rem;
+            font-size: 0.76rem;
+        }
+
+        @media (min-width: 768px) {
+            .app-footer {
+                height: var(--footer-h);
+                padding: 0 1.5rem;
+            }
+        }
+
+        .mobile-drawer-header {
+            height: var(--header-h);
+            box-sizing: border-box;
+            padding: 0 1rem;
+            border-bottom: 1px solid var(--border-subtle);
         }
 
         .btn-sidebar-toggle {
@@ -555,7 +598,7 @@
 
     <!-- Mobile Drawer (< 992px) -->
     <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel" style="max-width: 268px;">
-        <div class="offcanvas-header border-bottom py-3">
+        <div class="offcanvas-header mobile-drawer-header">
             <div class="d-flex align-items-center gap-2" id="mobileNavLabel">
                 <img src="{{ asset('logo-mark.png') }}" alt="Logo Diskominfo" class="brand-logo">
                 <div class="lh-sm">
@@ -565,7 +608,7 @@
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
         </div>
-        <div class="offcanvas-body d-flex flex-column p-3">
+        <div class="offcanvas-body d-flex flex-column p-0">
             @include('layouts.partials.sidebar-nav', ['authUser' => $authUser, 'isMobile' => true])
         </div>
     </div>
@@ -618,7 +661,7 @@
             @yield('content')
         </main>
 
-        <footer class="border-top bg-white py-3 px-4 text-muted d-flex flex-wrap justify-content-between gap-2" style="font-size: 0.76rem;">
+        <footer class="app-footer text-muted d-flex flex-wrap align-items-center justify-content-between gap-2">
             <span>Dinas Komunikasi dan Informatika Kabupaten Lampung Utara</span>
             <span>Sistem Pengelolaan Permintaan Aplikasi</span>
         </footer>
