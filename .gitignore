@@ -4,6 +4,11 @@
 # cache runtime, dan artefak build besar selain APK resmi di /release.
 # =====================================================================
 
+# Pengecualian Eksplisit Lokal (Folder Native Mobile, Asisten Lokal & Dokumen Soal)
+/mobile/android/
+/mobile/.claude/
+/Tugas Proyek Seleksi Full Stack Developer - Revisi Jadwal Desember 2026.docx
+
 # 1. Sistem Operasi & Editor / IDE
 .DS_Store
 Thumbs.db
