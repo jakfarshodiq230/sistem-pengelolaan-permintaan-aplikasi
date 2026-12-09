@@ -31,14 +31,17 @@
             --sidebar-collapsed-w: 68px;
             --header-h: 58px;
             --footer-h: 52px;
-            --bg-canvas: #fafafa;
+            --bg-canvas: #f6f9fc;
             --bg-surface: #ffffff;
-            --border-subtle: #e4e4e7;
-            --border-input: #d4d4d8;
-            --text-main: #18181b;
-            --text-muted: #71717a;
-            --accent-ink: #18181b;
-            --accent-ink-hover: #27272a;
+            --border-subtle: #e2e8f0;
+            --border-input: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent-ink: #0052cc;
+            --accent-ink-hover: #003fa3;
+            --brand-soft: #eff6ff;
+            --brand-soft-border: #bfdbfe;
+            --brand-cerulean: #0284c7;
         }
 
         body {
@@ -136,7 +139,7 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: #a1a1aa;
+            color: #94a3b8;
             padding: 0 0.65rem;
             margin-bottom: 0.35rem;
             white-space: nowrap;
@@ -150,7 +153,7 @@
         }
 
         .side-nav .nav-link {
-            color: #52525b;
+            color: #475569;
             font-size: 0.865rem;
             font-weight: 500;
             height: 38px;
@@ -161,12 +164,12 @@
             gap: 0.68rem;
             margin-bottom: 3px;
             white-space: nowrap;
-            transition: background-color 0.12s ease, color 0.12s ease;
+            transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
         }
 
         .side-nav .nav-link i {
             font-size: 1.05rem;
-            color: #71717a;
+            color: #64748b;
             width: 20px;
             text-align: center;
             flex-shrink: 0;
@@ -174,22 +177,23 @@
         }
 
         .side-nav .nav-link:hover {
-            background-color: #f4f4f5;
+            background-color: #f1f5f9;
             color: var(--text-main);
         }
 
         .side-nav .nav-link:hover i {
-            color: var(--text-main);
+            color: var(--accent-ink);
         }
 
         .side-nav .nav-link.active {
-            background-color: #f4f4f5;
-            color: var(--text-main);
+            background-color: var(--brand-soft);
+            color: var(--accent-ink);
             font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--accent-ink);
         }
 
         .side-nav .nav-link.active i {
-            color: var(--text-main);
+            color: var(--accent-ink);
         }
 
         .sidebar-user {
@@ -209,9 +213,9 @@
             width: 32px;
             height: 32px;
             border-radius: 8px;
-            background: #f4f4f5;
-            border: 1px solid var(--border-subtle);
-            color: var(--text-main);
+            background: var(--brand-soft);
+            border: 1px solid var(--brand-soft-border);
+            color: var(--accent-ink);
             font-size: 0.78rem;
             font-weight: 600;
             display: inline-flex;
@@ -246,6 +250,10 @@
                 height: 40px;
                 padding: 0;
                 margin: 0 auto 4px;
+            }
+
+            html.sidebar-collapsed .app-sidebar .side-nav .nav-link.active {
+                box-shadow: inset 0 0 0 1px var(--brand-soft-border);
             }
 
             html.sidebar-collapsed .app-sidebar .sidebar-user {
@@ -295,7 +303,7 @@
             border-radius: 7px;
             border: 1px solid var(--border-subtle);
             background: #ffffff;
-            color: #52525b;
+            color: #475569;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -303,9 +311,9 @@
         }
 
         .btn-sidebar-toggle:hover {
-            background: #f4f4f5;
-            color: var(--text-main);
-            border-color: #d4d4d8;
+            background: var(--brand-soft);
+            color: var(--accent-ink);
+            border-color: var(--brand-soft-border);
         }
 
         /* Surfaces & Cards */
@@ -327,8 +335,8 @@
         }
 
         .metric-card:hover {
-            border-color: #a1a1aa;
-            background-color: #fcfcfc;
+            border-color: #93c5fd;
+            background-color: #ffffff;
         }
 
         .metric-label {
@@ -377,13 +385,13 @@
         .btn-neutral {
             background-color: #ffffff;
             border: 1px solid var(--border-input);
-            color: #3f3f46;
+            color: #334155;
         }
 
         .btn-neutral:hover {
-            background-color: #f4f4f5;
-            border-color: #a1a1aa;
-            color: var(--text-main);
+            background-color: var(--brand-soft);
+            border-color: #93c5fd;
+            color: var(--accent-ink);
         }
 
         /* Inputs */
@@ -419,14 +427,19 @@
 
         .form-control:focus,
         .form-select:focus {
-            border-color: #52525b;
-            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+            border-color: var(--brand-cerulean);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+        }
+
+        .form-check-input:checked {
+            background-color: var(--accent-ink);
+            border-color: var(--accent-ink);
         }
 
         .form-label {
             font-size: 0.82rem;
             font-weight: 500;
-            color: #3f3f46;
+            color: #334155;
             margin-bottom: 0.35rem;
         }
 
@@ -467,13 +480,13 @@
 
         /* Tables & DataTables */
         .table {
-            --bs-table-hover-bg: #fafafa;
+            --bs-table-hover-bg: #f8fafc;
             margin-bottom: 0;
         }
 
         .table thead th {
-            background-color: #fafafa;
-            color: var(--text-muted);
+            background-color: #f8fafc;
+            color: #475569;
             font-size: 0.73rem;
             font-weight: 600;
             text-transform: uppercase;
@@ -485,7 +498,7 @@
 
         .table tbody td {
             padding: 0.78rem 0.85rem;
-            border-bottom: 1px solid #f4f4f5;
+            border-bottom: 1px solid #f1f5f9;
             font-size: 0.86rem;
             vertical-align: middle;
         }
@@ -529,10 +542,16 @@
         }
 
         .page-link {
-            color: #3f3f46;
+            color: #334155;
             border-color: var(--border-subtle);
             font-size: 0.8rem;
             padding: 0.32rem 0.65rem;
+        }
+
+        .page-link:hover {
+            background-color: var(--brand-soft);
+            border-color: var(--brand-soft-border);
+            color: var(--accent-ink);
         }
 
         .active > .page-link,
@@ -607,9 +626,10 @@
         .mono-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 0.8rem;
-            color: #3f3f46;
-            background: #f4f4f5;
-            padding: 0.15rem 0.45rem;
+            color: #1d4ed8;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            padding: 0.14rem 0.45rem;
             border-radius: 5px;
             white-space: nowrap;
             display: inline-block;
@@ -640,7 +660,7 @@
                 <img src="{{ asset('logo-mark.png') }}" alt="Logo Diskominfo" class="brand-logo">
                 <div class="lh-sm">
                     <div class="fw-semibold text-dark" style="font-size: 0.88rem;">SIPP Aplikasi</div>
-                    <div class="text-muted" style="font-size: 0.72rem;">Diskominfo Lampung Utara</div>
+                    <div style="font-size: 0.72rem; color: #0284c7; font-weight: 500;">Diskominfo Lampung Utara</div>
                 </div>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>

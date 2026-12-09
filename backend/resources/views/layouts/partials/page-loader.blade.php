@@ -3,7 +3,7 @@
         position: fixed;
         inset: 0;
         z-index: 9999;
-        background: rgba(250, 250, 250, 0.94);
+        background: rgba(246, 249, 252, 0.94);
         backdrop-filter: blur(6px);
         -webkit-backdrop-filter: blur(6px);
         display: flex;
@@ -35,7 +35,7 @@
         position: absolute;
         inset: 0;
         border-radius: 22px;
-        border: 1.5px solid rgba(2, 132, 199, 0.28);
+        border: 1.5px solid rgba(0, 82, 204, 0.28);
         animation: sippLoaderRipple 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
@@ -44,8 +44,8 @@
         height: 84px;
         border-radius: 18px;
         background: #ffffff;
-        border: 1px solid #e4e4e7;
-        box-shadow: 0 10px 25px -8px rgba(24, 24, 27, 0.12);
+        border: 1px solid #dbeafe;
+        box-shadow: 0 10px 25px -8px rgba(0, 82, 204, 0.14);
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -64,7 +64,7 @@
         width: 108px;
         height: 3px;
         border-radius: 999px;
-        background: #e4e4e7;
+        background: #dbeafe;
         overflow: hidden;
         position: relative;
     }
@@ -75,14 +75,14 @@
         bottom: 0;
         width: 44%;
         border-radius: 999px;
-        background: #0284c7;
+        background: linear-gradient(90deg, #0052cc, #0ea5e9);
         animation: sippLoaderSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
 
     .sipp-loader-caption {
         font-size: 0.76rem;
         font-weight: 500;
-        color: #71717a;
+        color: #475569;
         letter-spacing: 0.01em;
     }
 

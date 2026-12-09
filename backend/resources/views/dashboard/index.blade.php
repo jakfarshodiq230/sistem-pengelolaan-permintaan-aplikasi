@@ -19,7 +19,8 @@
         transition: border-color 0.15s ease;
     }
     .kpi-card:hover {
-        border-color: #a1a1aa;
+        border-color: #93c5fd;
+        box-shadow: 0 6px 16px -8px rgba(0, 82, 204, 0.12);
     }
     .kpi-icon {
         width: 34px;
@@ -63,14 +64,14 @@
         transition: border-color 0.12s ease, background-color 0.12s ease;
     }
     .status-filter-pill:hover {
-        background: #f4f4f5;
-        border-color: #a1a1aa;
-        color: var(--text-main);
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #0052cc;
     }
     .status-filter-count {
         font-weight: 600;
-        color: var(--text-main);
-        background: #f4f4f5;
+        color: #1e3a8a;
+        background: #eff6ff;
         padding: 0.08rem 0.45rem;
         border-radius: 5px;
         font-size: 0.75rem;
@@ -122,7 +123,7 @@
                     <div class="metric-label">Total Permintaan</div>
                     <div class="kpi-number mt-2">{{ $totalPermintaan }}</div>
                 </div>
-                <span class="kpi-icon" style="background: #f4f4f5; color: #18181b;">
+                <span class="kpi-icon" style="background: #eff6ff; color: #0052cc;">
                     <i class="bi bi-layers"></i>
                 </span>
             </div>
@@ -235,17 +236,17 @@
                         @php
                             $legendItems = [
                                 ['label' => 'Tinggi', 'val' => $prioritasCounts['tinggi'], 'color' => '#dc2626'],
-                                ['label' => 'Sedang', 'val' => $prioritasCounts['sedang'], 'color' => '#d97706'],
-                                ['label' => 'Rendah', 'val' => $prioritasCounts['rendah'], 'color' => '#52525b'],
-                                ['label' => 'Belum ditetapkan', 'val' => $prioritasCounts['belum'], 'color' => '#d4d4d8'],
+                                ['label' => 'Sedang', 'val' => $prioritasCounts['sedang'], 'color' => '#f59e0b'],
+                                ['label' => 'Rendah', 'val' => $prioritasCounts['rendah'], 'color' => '#0284c7'],
+                                ['label' => 'Belum ditetapkan', 'val' => $prioritasCounts['belum'], 'color' => '#cbd5e1'],
                             ];
                         @endphp
                     @else
                         @php
                             $legendItems = [
-                                ['label' => 'Aplikasi Baru', 'val' => $jenisCounts['aplikasi_baru'], 'color' => '#18181b'],
-                                ['label' => 'Pengembangan Fitur', 'val' => $jenisCounts['pengembangan_fitur'], 'color' => '#0284c7'],
-                                ['label' => 'Perbaikan Bug', 'val' => $jenisCounts['perbaikan_bug'], 'color' => '#d97706'],
+                                ['label' => 'Aplikasi Baru', 'val' => $jenisCounts['aplikasi_baru'], 'color' => '#0052cc'],
+                                ['label' => 'Pengembangan Fitur', 'val' => $jenisCounts['pengembangan_fitur'], 'color' => '#0ea5e9'],
+                                ['label' => 'Perbaikan Bug', 'val' => $jenisCounts['perbaikan_bug'], 'color' => '#f59e0b'],
                             ];
                         @endphp
                     @endif
@@ -306,7 +307,7 @@
                             $donePct = $dev->total_tugas > 0 ? round(($dev->tugas_selesai / $dev->total_tugas) * 100) : 0;
                             $activePct = $dev->total_tugas > 0 ? round(($dev->tugas_aktif / $dev->total_tugas) * 100) : 0;
                         @endphp
-                        <div class="p-3 rounded-2 border" style="background: #fafafa;">
+                        <div class="p-3 rounded-2 border" style="background: #f8fafc;">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div>
                                     <div class="fw-semibold text-dark" style="font-size: 0.86rem;">{{ $dev->nama }}</div>
@@ -334,7 +335,7 @@
         <div>
             <h2 class="h6 fw-semibold mb-0">Permintaan Terakhir Diperbarui</h2>
         </div>
-        <a href="{{ route('permintaan.index') }}" class="text-decoration-none text-muted" style="font-size: 0.8rem;">Lihat semua →</a>
+        <a href="{{ route('permintaan.index') }}" class="text-decoration-none fw-medium" style="font-size: 0.8rem; color: #0052cc;">Lihat semua →</a>
     </div>
 
     <div class="table-responsive">
@@ -408,10 +409,10 @@
                             {{ $statusCounts['ditolak'] ?? 0 }}
                         ],
                         backgroundColor: [
-                            '#71717a',
-                            '#0284c7',
-                            '#4f46e5',
-                            '#d97706',
+                            '#64748b',
+                            '#0ea5e9',
+                            '#0052cc',
+                            '#f59e0b',
                             '#059669',
                             '#dc2626'
                         ],
@@ -426,7 +427,7 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: '#18181b',
+                            backgroundColor: '#0f172a',
                             padding: 10,
                             cornerRadius: 6
                         }
@@ -458,7 +459,7 @@
                     {{ $prioritasCounts['rendah'] }},
                     {{ $prioritasCounts['belum'] }}
                 ];
-                const donatColors = ['#dc2626', '#d97706', '#52525b', '#e4e4e7'];
+                const donatColors = ['#dc2626', '#f59e0b', '#0284c7', '#cbd5e1'];
             @else
                 const donatLabels = ['Aplikasi Baru', 'Pengembangan Fitur', 'Perbaikan Bug'];
                 const donatData = [
@@ -466,7 +467,7 @@
                     {{ $jenisCounts['pengembangan_fitur'] }},
                     {{ $jenisCounts['perbaikan_bug'] }}
                 ];
-                const donatColors = ['#18181b', '#0284c7', '#d97706'];
+                const donatColors = ['#0052cc', '#0ea5e9', '#f59e0b'];
             @endif
 
             new Chart(ctxDonat, {
@@ -488,7 +489,7 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: '#18181b',
+                            backgroundColor: '#0f172a',
                             padding: 10,
                             cornerRadius: 6
                         }
@@ -508,7 +509,8 @@
                     datasets: [{
                         label: 'Jumlah Permintaan',
                         data: {!! json_encode($perOpd->pluck('permintaan_count')->values()) !!},
-                        backgroundColor: '#18181b',
+                        backgroundColor: '#0052cc',
+                        hoverBackgroundColor: '#0284c7',
                         borderRadius: 5,
                         barThickness: 18
                     }]
@@ -520,7 +522,7 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            backgroundColor: '#18181b',
+                            backgroundColor: '#0f172a',
                             padding: 10,
                             cornerRadius: 6
                         }

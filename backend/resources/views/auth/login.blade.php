@@ -13,8 +13,9 @@
     <style>
         body {
             min-height: 100vh;
-            background-color: #fafafa;
-            color: #18181b;
+            background-color: #f6f9fc;
+            background-image: radial-gradient(circle at 50% 100%, rgba(56, 189, 248, 0.1), transparent 60%);
+            color: #0f172a;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             display: flex;
             flex-direction: column;
@@ -27,9 +28,11 @@
             width: 100%;
             max-width: 400px;
             background: #ffffff;
-            border: 1px solid #e4e4e7;
+            border: 1px solid #e2e8f0;
+            border-top: 3px solid #0052cc;
             border-radius: 12px;
             padding: 2rem 1.75rem;
+            box-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.08);
         }
         .brand-mark {
             width: 34px;
@@ -46,50 +49,57 @@
         .form-label {
             font-size: 0.82rem;
             font-weight: 500;
-            color: #3f3f46;
+            color: #334155;
             margin-bottom: 0.35rem;
         }
         .form-control {
-            border-color: #d4d4d8;
+            border-color: #cbd5e1;
             border-radius: 8px;
             font-size: 0.88rem;
             padding: 0.55rem 0.75rem;
+            color: #0f172a;
         }
         .form-control:focus {
-            border-color: #52525b;
-            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+        }
+        .form-check-input:checked {
+            background-color: #0052cc;
+            border-color: #0052cc;
         }
         .btn-submit {
-            background-color: #18181b;
-            border-color: #18181b;
+            background-color: #0052cc;
+            border-color: #0052cc;
             color: #ffffff;
             border-radius: 8px;
             font-size: 0.88rem;
             font-weight: 500;
             padding: 0.58rem 1rem;
         }
-        .btn-submit:hover {
-            background-color: #27272a;
-            border-color: #27272a;
+        .btn-submit:hover,
+        .btn-submit:focus {
+            background-color: #003fa3;
+            border-color: #003fa3;
             color: #ffffff;
         }
         .demo-chip {
-            border: 1px solid #e4e4e7;
-            background: #fafafa;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
             border-radius: 6px;
             padding: 0.35rem 0.55rem;
             font-size: 0.75rem;
-            color: #3f3f46;
+            color: #334155;
             text-align: left;
             width: 100%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            transition: border-color 0.12s ease;
+            transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
         }
         .demo-chip:hover {
-            border-color: #a1a1aa;
-            background: #f4f4f5;
+            border-color: #93c5fd;
+            background: #eff6ff;
+            color: #003fa3;
         }
     </style>
 </head>
