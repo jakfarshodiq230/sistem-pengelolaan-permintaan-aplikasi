@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Ringkasan') — SIPP Diskominfo</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
 
     <script>
         (function () {
@@ -107,18 +109,10 @@
             min-height: 49px;
         }
 
-        .brand-mark {
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-            background: var(--accent-ink);
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 0.8rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            letter-spacing: 0.02em;
+        .brand-logo {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
             flex-shrink: 0;
         }
 
@@ -542,7 +536,7 @@
     <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel" style="max-width: 268px;">
         <div class="offcanvas-header border-bottom py-3">
             <div class="d-flex align-items-center gap-2" id="mobileNavLabel">
-                <span class="brand-mark">SP</span>
+                <img src="{{ asset('logo-mark.png') }}" alt="Logo Diskominfo" class="brand-logo">
                 <div class="lh-sm">
                     <div class="fw-semibold text-dark" style="font-size: 0.88rem;">SIPP Aplikasi</div>
                     <div class="text-muted" style="font-size: 0.72rem;">Diskominfo Lampung Utara</div>

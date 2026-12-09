@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -58,10 +59,14 @@ export const LoginScreen: React.FC = () => {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.brandHeader}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>SIPP</Text>
+          <View style={styles.logoCard}>
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
           </View>
-          <Text style={styles.appTitle}>SIPP-APP Diskominfo</Text>
+          <Text style={styles.appTitle}>SIPP Aplikasi</Text>
           <Text style={styles.appSubtitle}>
             Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah — Kab. Lampung Utara
           </Text>
@@ -171,20 +176,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 22,
   },
-  logoBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 16,
-    backgroundColor: '#0d9488',
+  logoCard: {
+    width: 84,
+    height: 84,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
+    padding: 8,
   },
-  logoText: {
-    color: '#ffffff',
-    fontWeight: '800',
-    fontSize: 18,
-    letterSpacing: 1,
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
   appTitle: {
     color: '#ffffff',

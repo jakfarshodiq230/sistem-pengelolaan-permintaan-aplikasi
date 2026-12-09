@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { PermintaanDetailScreen } from './src/screens/PermintaanDetailScreen';
@@ -14,8 +14,13 @@ const MainNavigator: React.FC = () => {
   if (isBootstrapping) {
     return (
       <View style={styles.splash}>
-        <ActivityIndicator size="large" color="#2dd4bf" />
-        <Text style={styles.splashText}>Memuat SIPP-APP Diskominfo...</Text>
+        <Image
+          source={require('./assets/logo.png')}
+          style={styles.splashLogo}
+          resizeMode="contain"
+        />
+        <ActivityIndicator size="large" color="#18181b" />
+        <Text style={styles.splashText}>Memuat SIPP Diskominfo...</Text>
       </View>
     );
   }
@@ -54,14 +59,19 @@ export default function App() {
 const styles = StyleSheet.create({
   splash: {
     flex: 1,
-    backgroundColor: '#0f2942',
+    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  splashLogo: {
+    width: 120,
+    height: 120,
+    marginBottom: 16,
+  },
   splashText: {
     marginTop: 12,
-    color: '#cbd5e1',
-    fontSize: 14,
+    color: '#52525b',
+    fontSize: 13.5,
     fontWeight: '600',
   },
 });

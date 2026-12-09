@@ -8,8 +8,8 @@
 @endphp
 
 @if(!$isMobile)
-    <a href="{{ route('dashboard') }}" class="sidebar-brand text-decoration-none" data-sidebar-tooltip="SIPP Diskominfo">
-        <span class="brand-mark">SP</span>
+    <a href="{{ route('dashboard') }}" class="sidebar-brand text-decoration-none" data-sidebar-tooltip="SIPP Diskominfo Lampung Utara">
+        <img src="{{ asset('logo-mark.png') }}" alt="Logo Diskominfo" class="brand-logo">
         <div class="lh-sm sidebar-text overflow-hidden">
             <div class="fw-semibold text-dark text-truncate" style="font-size: 0.88rem;">SIPP Aplikasi</div>
             <div class="text-muted text-truncate" style="font-size: 0.72rem;">Diskominfo Lampung Utara</div>

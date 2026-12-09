@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -143,6 +144,13 @@ export const PermintaanListScreen: React.FC<Props> = ({
     <View style={styles.container}>
       {/* Header Utama */}
       <View style={styles.header}>
+        <View style={styles.headerBrandBox}>
+          <Image
+            source={require('../../assets/logo-mark.png')}
+            style={styles.headerLogo}
+            resizeMode="contain"
+          />
+        </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.greeting} numberOfLines={1}>
             {user?.nama || 'Pengguna'}
@@ -318,6 +326,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  headerBrandBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+  },
+  headerLogo: {
+    width: '100%',
+    height: '100%',
   },
   greeting: {
     color: '#ffffff',

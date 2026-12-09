@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk — SIPP Diskominfo Lampung Utara</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -94,7 +96,7 @@
 <body>
     <div class="auth-box">
         <div class="mb-4">
-            <div class="brand-mark mb-3">SP</div>
+            <img src="{{ asset('logo-full.png') }}" alt="Diskominfo Lampung Utara" style="height: 76px; width: auto; object-fit: contain;" class="mb-3 d-block">
             <h1 class="h5 fw-semibold mb-1" style="letter-spacing: -0.015em;">Masuk ke SIPP Aplikasi</h1>
             <p class="text-muted mb-0" style="font-size: 0.82rem;">
                 Pengelolaan permintaan pengembangan aplikasi perangkat daerah Kabupaten Lampung Utara.
