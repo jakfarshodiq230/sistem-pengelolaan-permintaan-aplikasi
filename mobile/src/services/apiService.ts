@@ -124,7 +124,7 @@ class ApiService {
   async testConnection(candidateUrl: string): Promise<string> {
     const cleanUrl = normalizeBaseUrl(candidateUrl);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
       const res = await fetch(`${cleanUrl}/api/me`, {
@@ -139,8 +139,12 @@ class ApiService {
       }
       throw new Error(`Server merespons kode HTTP ${res.status}.`);
     } catch (err: unknown) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
       throw new ApiError(
-        `Gagal menjangkau ${cleanUrl}. Pastikan php artisan serve --host=0.0.0.0 --port=8000 sedang berjalan.`,
+        isAbort
+          ? `Waktu koneksi habis ke ${cleanUrl}. Periksa jaringan internet/Wi-Fi Anda.`
+          : `Gagal menjangkau ${cleanUrl}${detail}. Pastikan server aktif dan sertifikat SSL/jaringan valid.`,
         0,
         true
       );

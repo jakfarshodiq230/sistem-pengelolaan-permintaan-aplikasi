@@ -44,7 +44,10 @@ export function normalizeBaseUrl(rawUrl: string): string {
     return DEFAULT_API_BASE_URL;
   }
   if (!/^https?:\/\//i.test(cleaned)) {
-    cleaned = 'http://' + cleaned;
+    const isLocalOrIp = /^(localhost|127\.0\.0\.1|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/|$)/i.test(
+      cleaned
+    );
+    cleaned = (isLocalOrIp ? 'http://' : 'https://') + cleaned;
   }
   cleaned = cleaned.replace(/\/+$/, '');
   if (cleaned.toLowerCase().endsWith('/api')) {
