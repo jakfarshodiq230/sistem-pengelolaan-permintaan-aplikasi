@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\PerangkatDaerah;
 use App\Models\Permintaan;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DashboardController extends Controller
 {
@@ -109,5 +111,28 @@ class DashboardController extends Controller
             'bebanDeveloper',
             'terbaru'
         ));
+    }
+
+    /**
+     * Unduh berkas APK Android rilis resmi dari folder /release atau penyimpanan hosting.
+     */
+    public function downloadApk(): BinaryFileResponse|RedirectResponse
+    {
+        $fileName = 'sipp-app-diskominfo-v1.0.0.apk';
+        $candidates = [
+            base_path('../release/' . $fileName),
+            storage_path('app/release/' . $fileName),
+            public_path($fileName),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return response()->download($path, $fileName, [
+                    'Content-Type' => 'application/vnd.android.package-archive',
+                ]);
+            }
+        }
+
+        return back()->with('error', 'Berkas APK Android (' . $fileName . ') belum tersedia di server.');
     }
 }

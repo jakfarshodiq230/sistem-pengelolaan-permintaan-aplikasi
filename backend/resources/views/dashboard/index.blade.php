@@ -106,7 +106,10 @@
         </p>
     </div>
 
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('apk.download') }}" download="sipp-app-diskominfo-v1.0.0.apk" class="btn btn-neutral">
+            <i class="bi bi-android2 me-1 text-success"></i>Download APK Android
+        </a>
         <a href="{{ route('permintaan.index') }}" class="btn btn-neutral">Lihat Tabel Lengkap</a>
         @if($user->isOperator())
             <a href="{{ route('permintaan.create') }}" class="btn btn-primary">Ajukan Permintaan</a>
