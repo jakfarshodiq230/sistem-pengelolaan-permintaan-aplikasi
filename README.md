@@ -118,7 +118,7 @@ Kontainer akan otomatis menjalankan *migration* + *seeder* dan membuka layanan d
 Aplikasi mobile menyediakan **dua cara** pengaturan Base URL API:
 1. **Langsung dari Layar Aplikasi (Tanpa Rebuild APK — Direkomendasikan saat Uji Panitia):**
    - Pada halaman **Login**, ketuk tombol **"Ubah URL"** pada bilah *Server API Aktif* (atau tombol **"Server"** di pojok kanan atas setelah login).
-   - Masukkan alamat server produksi (`https://sipp-aplikasi.shodiq.site`) atau server lokal, misalnya `http://192.168.1.10:8000` (untuk ponsel fisik) atau `http://10.0.2.2:8000` (untuk Android Studio Emulator).
+   - Masukkan alamat server produksi (`https://sipp-aplikasi.shodiq.site`) atau server lokal, misalnya `http://192.168.1.10:8000` (untuk ponsel fisik).
    - Ketuk **"Uji Koneksi Server"** untuk memastikan server terjangkau, lalu ketuk **"Simpan Alamat"**. Alamat tersimpan permanen di `expo-secure-store`.
 2. **Melalui Berkas Konfigurasi sebelum Menjalankan Mode Pengembangan:**
    - Salin `mobile/.env.example` menjadi `mobile/.env`, lalu ubah nilai `EXPO_PUBLIC_API_URL=http://192.168.1.10:8000`.
