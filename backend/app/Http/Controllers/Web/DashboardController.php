@@ -120,9 +120,9 @@ class DashboardController extends Controller
     {
         $fileName = 'sipp-app-diskominfo-v1.0.0.apk';
         $candidates = [
-            base_path('../release/' . $fileName),
+            //base_path('../release/' . $fileName),
             storage_path('app/release/' . $fileName),
-            public_path($fileName),
+            //public_path($fileName),
         ];
 
         foreach ($candidates as $path) {

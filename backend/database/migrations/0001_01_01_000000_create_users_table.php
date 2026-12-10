@@ -17,8 +17,8 @@ return new class extends Migration
             $table->enum('peran', ['admin', 'developer', 'operator'])->index();
             $table->foreignId('perangkat_daerah_id')
                 ->nullable()
-                ->constrained('perangkat_daerah')
-                ->nullOnDelete();
+                ->constrained('perangkat_daerah') // foreign key ke tabel perangkat_daerah
+                ->nullOnDelete(); // mengubah nilai null untuk perangkat_daerah_id saat menghapus perangkat_daerah
             $table->rememberToken();
             $table->timestamps();
         });
