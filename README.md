@@ -9,6 +9,7 @@ Prototipe *end-to-end* (Aplikasi Web, REST API, Database Relasional, dan Aplikas
 | Uraian | Keterangan |
 | :--- | :--- |
 | **Nama Peserta** | **Jakfar Shodiq** |
+| **Website & API Live (Online)** | https://sipp-aplikasi.shodiq.site |
 | **Framework Backend & Web** | **Laravel 11.57** (PHP 8.2+) + **Laravel Sanctum 4.4** |
 | **Frontend Website** | **HTML5, CSS3, JavaScript (Fetch API), Bootstrap 5.3.3, DataTables 1.13** |
 | **Database** | **MySQL 8.0+ / MariaDB 10.6+** (Zona waktu `Asia/Jakarta`) |
@@ -117,7 +118,7 @@ Kontainer akan otomatis menjalankan *migration* + *seeder* dan membuka layanan d
 Aplikasi mobile menyediakan **dua cara** pengaturan Base URL API:
 1. **Langsung dari Layar Aplikasi (Tanpa Rebuild APK — Direkomendasikan saat Uji Panitia):**
    - Pada halaman **Login**, ketuk tombol **"Ubah URL"** pada bilah *Server API Aktif* (atau tombol **"Server"** di pojok kanan atas setelah login).
-   - Masukkan alamat server lokal, misalnya `http://192.168.1.10:8000` (untuk ponsel fisik) atau `http://10.0.2.2:8000` (untuk Android Studio Emulator).
+   - Masukkan alamat server produksi (`https://sipp-aplikasi.shodiq.site`) atau server lokal, misalnya `http://192.168.1.10:8000` (untuk ponsel fisik) atau `http://10.0.2.2:8000` (untuk Android Studio Emulator).
    - Ketuk **"Uji Koneksi Server"** untuk memastikan server terjangkau, lalu ketuk **"Simpan Alamat"**. Alamat tersimpan permanen di `expo-secure-store`.
 2. **Melalui Berkas Konfigurasi sebelum Menjalankan Mode Pengembangan:**
    - Salin `mobile/.env.example` menjadi `mobile/.env`, lalu ubah nilai `EXPO_PUBLIC_API_URL=http://192.168.1.10:8000`.
