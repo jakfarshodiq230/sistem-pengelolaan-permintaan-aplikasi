@@ -35,7 +35,8 @@
           }
         }
       ],
-      "./plugins/withCppSharedLinker"
+      "./plugins/withCppSharedLinker",
+      "./plugins/withLetsEncryptTrust"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
