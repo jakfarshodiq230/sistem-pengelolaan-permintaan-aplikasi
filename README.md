@@ -48,8 +48,7 @@ Sistem dibangun dalam satu repositori terpadu dengan pemisahan tanggung jawab ya
 - `/backend` — Kode sumber aplikasi web & REST API (Laravel 11).
 - `/mobile` — Kode sumber aplikasi mobile Android (React Native Expo TypeScript).
 - `/release` — Berkas instalasi Android hasil kompilasi (`sipp-app-diskominfo-v1.0.0.apk`).
-- `/docs` — Diagram ERD (`erd.svg` & `erd.png`), koleksi Postman (`postman_collection.json`), tangkapan layar (`screenshots/`), dan pernyataan penggunaan AI (`pernyataan-ai.md`).
-- `docker-compose.yml` — Konfigurasi kontainer opsional (PHP 8.2 + MySQL 8.0).
+- `/docs` — Diagram ERD (`erd.svg` & `erd.png`), koleksi Postman (`postman_collection.json`), tangkapan layar (`Web/`, `Mobile/`, `Postman/`), dan pernyataan penggunaan AI (`pernyataan-ai.md`).
 
 ---
 
@@ -61,7 +60,7 @@ Sistem dibangun dalam satu repositori terpadu dengan pemisahan tanggung jawab ya
 - **MySQL** >= 8.0 atau **MariaDB** >= 10.6
 - **Node.js** >= 18 & **npm** (opsional bila ingin menjalankan/mengubah kode sumber React Native)
 
-### Opsi A — Instalasi Langsung di Lokal (Ubuntu / Windows / macOS)
+### Langkah Instalasi di Lokal (Ubuntu / Windows / macOS)
 
 1. **Clone repositori dan masuk ke folder backend:**
    ```bash
@@ -98,12 +97,6 @@ Sistem dibangun dalam satu repositori terpadu dengan pemisahan tanggung jawab ya
    *(Catatan pengguna Laragon Windows dengan multi-versi PHP: Anda dapat langsung menjalankan `.\serve.bat` atau `. .\use-php82.ps1` di dalam folder `backend` agar otomatis memakai PHP 8.2+).*
    - Aplikasi Web: `http://localhost:8000`
    - Base URL API (LAN): `http://<IP_KOMPUTER_ANDA>:8000` (contoh: `http://192.168.1.10:8000`)
-
-### Opsi B — Menjalankan dengan Docker Compose (Opsional)
-```bash
-docker compose up -d --build
-```
-Kontainer akan otomatis menjalankan *migration* + *seeder* dan membuka layanan di `http://localhost:8000`.
 
 ---
 
