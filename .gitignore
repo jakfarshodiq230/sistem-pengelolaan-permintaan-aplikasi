@@ -49,6 +49,7 @@ mobile/.env.*
 auth.json
 backend/auth.json
 *.pem
+!mobile/plugins/certs/letsencrypt_ca.pem
 *.key
 *.jks
 *.keystore
