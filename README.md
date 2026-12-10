@@ -9,6 +9,7 @@ Prototipe *end-to-end* (Aplikasi Web, REST API, Database Relasional, dan Aplikas
 | Uraian | Keterangan |
 | :--- | :--- |
 | **Nama Peserta** | **Jakfar Shodiq** |
+| **Repositori GitHub** | https://github.com/jakfarshodiq230/sistem-pengelolaan-permintaan-aplikasi |
 | **Website & API Live (Online)** | https://sipp-aplikasi.shodiq.site |
 | **Framework Backend & Web** | **Laravel 11.57** (PHP 8.2+) + **Laravel Sanctum 4.4** |
 | **Frontend Website** | **HTML5, CSS3, JavaScript (Fetch API), Bootstrap 5.3.3, DataTables 1.13** |
@@ -64,7 +65,7 @@ Sistem dibangun dalam satu repositori terpadu dengan pemisahan tanggung jawab ya
 
 1. **Clone repositori dan masuk ke folder backend:**
    ```bash
-   git clone <URL_REPOSITORI> permintaan-sistem
+   git clone https://github.com/jakfarshodiq230/sistem-pengelolaan-permintaan-aplikasi.git permintaan-sistem
    cd permintaan-sistem/backend
    ```
 
