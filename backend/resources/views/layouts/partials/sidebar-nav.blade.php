@@ -38,6 +38,15 @@
             <span class="sidebar-text">Permintaan</span>
         </a>
 
+        <a
+            href="{{ route('history.index') }}"
+            class="nav-link {{ request()->routeIs('history.index') ? 'active' : '' }}"
+            data-sidebar-tooltip="History"
+        >
+            <i class="bi bi-clock-history"></i>
+            <span class="sidebar-text">History</span>
+        </a>
+
         @if($authUser->isOperator())
             <a
                 href="{{ route('permintaan.create') }}"

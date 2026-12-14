@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\PerangkatDaerahController;
 use App\Http\Controllers\Web\PermintaanController;
 use App\Http\Controllers\Web\UserMasterController;
+use App\Http\Controllers\Web\HistoryController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -80,4 +81,11 @@ Route::middleware('auth')->group(function () {
         Route::put('/pengguna/{user}', [UserMasterController::class, 'update'])->name('users.update');
         Route::delete('/pengguna/{user}', [UserMasterController::class, 'destroy'])->name('users.destroy');
     });
+
+    // History Permintaan Selesai
+    Route::get('/history', [HistoryController::class, 'index'])->name('history.index');
+    Route::get('/history/data', [HistoryController::class, 'data'])->name('history.data');
+    Route::get('/history/{permintaan}/timeline', [HistoryController::class, 'timeline'])
+        ->whereNumber('permintaan')
+        ->name('history.timeline');
 });
