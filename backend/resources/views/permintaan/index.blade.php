@@ -122,7 +122,7 @@
             processing: true,
             serverSide: true,
             searchDelay: 350,
-            order: [[7, 'desc']],
+            order: [],
             pageLength: 10,
             ajax: async function (dtParams, callback) {
                 loadingBadge.classList.remove('d-none');
@@ -263,7 +263,10 @@
         document.getElementById('btnResetFilter')?.addEventListener('click', function () {
             ['filterStatus', 'filterPrioritas', 'filterJenis', 'filterOpd'].forEach(function (id) {
                 const el = document.getElementById(id);
-                if (el) el.value = '';
+                if (el) {
+                    el.value = '';
+                    if (window.jQuery) $(el).trigger('change.select2');
+                }
             });
             dt.search('').ajax.reload();
         });

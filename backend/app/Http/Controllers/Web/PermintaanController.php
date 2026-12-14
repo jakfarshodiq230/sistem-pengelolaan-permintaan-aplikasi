@@ -90,16 +90,19 @@ class PermintaanController extends Controller
             6 => 'target_tanggal',
             7 => 'updated_at',
         ];
-        $orderColIdx = (int) $request->input('order.0.column', 7);
-        $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $orderColumn = $sortableColumns[$orderColIdx] ?? 'updated_at';
-
+        $orderColIdx = $request->input('order.0.column');
         $start = max(0, (int) $request->input('start', 0));
         $length = min(100, max(1, (int) $request->input('length', 10)));
 
+        if ($orderColIdx !== null && isset($sortableColumns[(int) $orderColIdx])) {
+            $orderColumn = $sortableColumns[(int) $orderColIdx];
+            $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+            $filteredQuery->orderBy($orderColumn, $orderDir)->orderByDesc('id');
+        } else {
+            $filteredQuery->orderByDesc('created_at')->orderByDesc('id');
+        }
+
         $items = $filteredQuery
-            ->orderBy($orderColumn, $orderDir)
-            ->orderByDesc('id')
             ->skip($start)
             ->take($length)
             ->get();
@@ -162,7 +165,7 @@ class PermintaanController extends Controller
 
         $validated = $request->validate([
             'judul' => ['required', 'string', 'min:5', 'max:200'],
-            'jenis' => ['required', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
+            'jenis' => ['required', Rule::in(array_keys(Permintaan::JENIS_LABELS))],
             'deskripsi' => ['required', 'string', 'min:10'],
             'target_tanggal' => ['required', 'date', 'after_or_equal:today'],
             'lampiran' => ['nullable', 'array', 'max:5'],
@@ -230,6 +233,10 @@ class PermintaanController extends Controller
             'developer',
             'riwayatStatus.user',
             'lampiran',
+            'tahapan.lampiran',
+            'tahapan.pelaksana',
+            'tahapan.subTahapan.lampiran',
+            'tahapan.subTahapan.pelaksana',
         ]);
 
         $user = $request->user();
@@ -237,7 +244,18 @@ class PermintaanController extends Controller
             ? User::where('peran', User::ROLE_DEVELOPER)->orderBy('nama')->get()
             : collect();
 
-        return view('permintaan.show', compact('permintaan', 'user', 'developers'));
+        $ringkasanTahapan = $permintaan->ringkasan_tahapan;
+        $statusJadwal = $permintaan->status_jadwal;
+        $activeLeafStep = app(\App\Services\TahapanPermintaanService::class)->getActiveLeafStep($permintaan);
+
+        return view('permintaan.show', compact(
+            'permintaan',
+            'user',
+            'developers',
+            'ringkasanTahapan',
+            'statusJadwal',
+            'activeLeafStep'
+        ));
     }
 
     public function edit(Request $request, Permintaan $permintaan): View
@@ -258,7 +276,7 @@ class PermintaanController extends Controller
 
         $validated = $request->validate([
             'judul' => ['required', 'string', 'min:5', 'max:200'],
-            'jenis' => ['required', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
+            'jenis' => ['required', Rule::in(array_keys(Permintaan::JENIS_LABELS))],
             'deskripsi' => ['required', 'string', 'min:10'],
             'target_tanggal' => ['required', 'date'],
             'hapus_lampiran' => ['nullable', 'array'],
@@ -376,6 +394,7 @@ class PermintaanController extends Controller
         Gate::authorize('view', $permintaan);
 
         $validated = $request->validate([
+            'tahapan_id' => ['nullable', 'integer'],
             'catatan' => ['required', 'string', 'min:3', 'max:2000'],
         ], [
             'catatan.required' => 'Catatan progres wajib diisi.',
@@ -386,13 +405,14 @@ class PermintaanController extends Controller
             $riwayat = $this->statusService->addProgressNote(
                 $permintaan,
                 $request->user(),
-                $validated['catatan']
+                $validated['catatan'],
+                isset($validated['tahapan_id']) ? (int) $validated['tahapan_id'] : null
             );
 
             if ($request->expectsJson()) {
                 return ApiResponse::success([
                     'id' => $riwayat->id,
-                    'catatan' => $riwayat->catatan,
+                    'catatan' => \App\Support\HtmlSanitizer::clean($riwayat->catatan),
                     'oleh' => $request->user()->nama,
                     'waktu' => $riwayat->waktu->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
                 ], 'Catatan progres berhasil disimpan.');

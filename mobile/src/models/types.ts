@@ -11,7 +11,11 @@ export type PermintaanStatus =
 export type PermintaanJenis =
   | 'aplikasi_baru'
   | 'pengembangan_fitur'
-  | 'perbaikan_bug';
+  | 'perbaikan_bug'
+  | 'it_support'
+  | 'lainnya';
+
+export type TahapanStatus = 'belum' | 'proses' | 'selesai' | 'dilewati';
 
 export type PermintaanPrioritas = 'rendah' | 'sedang' | 'tinggi' | null;
 
@@ -42,8 +46,34 @@ export interface PermintaanItem {
   pemohon?: string | null;
   developer?: string | null;
   target_tanggal: string | null;
+  progres_persen?: number;
+  tahapan_selesai?: number;
+  tahapan_total?: number;
+  status_jadwal?: string;
+  status_jadwal_label?: string;
   created_at?: string;
   updated_at: string;
+}
+
+export interface PermintaanTahapanItem {
+  id: number;
+  parent_id: number | null;
+  urutan: number;
+  nama_tahapan: string;
+  deskripsi: string | null;
+  status: TahapanStatus;
+  status_label: string;
+  wajib_bukti: boolean;
+  bobot: number;
+  progres_persen: number;
+  estimasi_mulai: string | null;
+  estimasi_selesai: string | null;
+  status_jadwal: string;
+  status_jadwal_label: string;
+  catatan_hasil: string | null;
+  pelaksana: string | null;
+  bukti: LampiranItem | null;
+  sub_tahapan: PermintaanTahapanItem[];
 }
 
 export interface RiwayatStatusItem {
@@ -74,6 +104,7 @@ export interface PermintaanDetail extends PermintaanItem {
   deskripsi: string;
   alasan_penolakan: string | null;
   catatan_penyelesaian: string | null;
+  tahapan?: PermintaanTahapanItem[];
   riwayat_status: RiwayatStatusItem[];
   lampiran: LampiranItem[];
 }
@@ -158,4 +189,6 @@ export const JENIS_LABELS: Record<PermintaanJenis, string> = {
   aplikasi_baru: 'Aplikasi Baru',
   pengembangan_fitur: 'Pengembangan Fitur',
   perbaikan_bug: 'Perbaikan Bug',
+  it_support: 'IT Support',
+  lainnya: 'Lainnya',
 };

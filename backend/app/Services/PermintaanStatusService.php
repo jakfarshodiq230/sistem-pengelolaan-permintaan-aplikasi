@@ -147,6 +147,14 @@ class PermintaanStatusService
                         ['catatan_penyelesaian' => ['Catatan penyelesaian wajib diisi.']]
                     );
                 }
+                $ringkasan = $permintaan->ringkasan_tahapan;
+                if ($ringkasan['total'] > 0 && $ringkasan['belum'] > 0) {
+                    throw new DomainRuleException(
+                        "Masih ada {$ringkasan['belum']} dari {$ringkasan['total']} tahapan/sub-tahapan pekerjaan yang belum diselesaikan.",
+                        422,
+                        ['tahapan' => ['Seluruh tahapan dan bukti penyelesaian wajib diselesaikan terlebih dahulu.']]
+                    );
+                }
                 $catatan = $catatanSelesai;
                 break;
         }
@@ -169,6 +177,10 @@ class PermintaanStatusService
 
             $permintaan->update($updates);
 
+            if ($targetStatus === Permintaan::STATUS_DISETUJUI) {
+                app(TahapanPermintaanService::class)->generateFromTemplate($permintaan);
+            }
+
             RiwayatStatus::create([
                 'permintaan_id' => $permintaan->id,
                 'status_dari' => $currentStatus,
@@ -178,7 +190,15 @@ class PermintaanStatusService
                 'waktu' => now(),
             ]);
 
-            return $permintaan->fresh(['perangkatDaerah', 'pemohon', 'developer', 'riwayatStatus.user', 'lampiran']);
+            return $permintaan->fresh([
+                'perangkatDaerah',
+                'pemohon',
+                'developer',
+                'riwayatStatus.user',
+                'lampiran',
+                'tahapan.subTahapan.lampiran',
+                'tahapan.lampiran',
+            ]);
         });
     }
 
@@ -187,7 +207,7 @@ class PermintaanStatusService
      *
      * @throws DomainRuleException
      */
-    public function addProgressNote(Permintaan $permintaan, User $actor, string $catatan): RiwayatStatus
+    public function addProgressNote(Permintaan $permintaan, User $actor, string $catatan, ?int $tahapanId = null): RiwayatStatus
     {
         if (! $actor->isDeveloper() || (int) $permintaan->developer_id !== (int) $actor->id) {
             throw new DomainRuleException(
@@ -213,7 +233,44 @@ class PermintaanStatusService
             );
         }
 
-        return DB::transaction(function () use ($permintaan, $actor, $catatan) {
+        $prefix = '[Progres] ';
+        $tahapanService = app(TahapanPermintaanService::class);
+        $activeStep = $tahapanService->getActiveLeafStep($permintaan);
+
+        if ($permintaan->semuaTahapan()->exists()) {
+            $targetStep = $tahapanId
+                ? \App\Models\PermintaanTahapan::with('parent')
+                    ->where('id', $tahapanId)
+                    ->where('permintaan_id', $permintaan->id)
+                    ->first()
+                : $activeStep;
+
+            if (! $targetStep) {
+                throw new DomainRuleException(
+                    'Pilih step atau sub-step yang sedang dikerjakan.',
+                    422,
+                    ['tahapan_id' => ['Tahap pekerjaan wajib dipilih.']]
+                );
+            }
+
+            if ($targetStep->subTahapan()->exists()) {
+                throw new DomainRuleException(
+                    'Pilih sub-step pekerjaan di bawah "' . $targetStep->nama_tahapan . '".',
+                    422,
+                    ['tahapan_id' => ['Pilih sub-step yang spesifik.']]
+                );
+            }
+
+            // Pastikan tidak mencatat progres pada step masa depan yang melompati urutan
+            $tahapanService->assertSequentialOrder($targetStep);
+
+            $stepLabel = $targetStep->parent
+                ? "Step {$targetStep->parent->urutan}.{$targetStep->urutan}: {$targetStep->nama_tahapan}"
+                : "Step {$targetStep->urutan}: {$targetStep->nama_tahapan}";
+            $prefix = "[Progres · {$stepLabel}] ";
+        }
+
+        return DB::transaction(function () use ($permintaan, $actor, $catatan, $prefix) {
             $permintaan->touch();
 
             return RiwayatStatus::create([
@@ -221,7 +278,7 @@ class PermintaanStatusService
                 'status_dari' => Permintaan::STATUS_DIKERJAKAN,
                 'status_ke' => Permintaan::STATUS_DIKERJAKAN,
                 'user_id' => $actor->id,
-                'catatan' => '[Progres] ' . $catatan,
+                'catatan' => $prefix . $catatan,
                 'waktu' => now(),
             ]);
         });

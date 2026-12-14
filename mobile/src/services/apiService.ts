@@ -274,6 +274,50 @@ class ApiService {
     });
     return res.data;
   }
+
+  async updateTahapanStatus(
+    permintaanId: number,
+    tahapanId: number,
+    payload: {
+      status: 'belum' | 'proses' | 'selesai';
+      catatan_hasil?: string;
+      bukti?: { uri: string; name: string; mimeType: string } | null;
+    }
+  ): Promise<PermintaanDetail> {
+    if (payload.bukti) {
+      const formData = new FormData();
+      formData.append('status', payload.status);
+      if (payload.catatan_hasil) {
+        formData.append('catatan_hasil', payload.catatan_hasil);
+      }
+      formData.append('bukti', {
+        uri: payload.bukti.uri,
+        name: payload.bukti.name,
+        type: payload.bukti.mimeType || 'application/octet-stream',
+      } as any);
+
+      const res = await this.request<PermintaanDetail>(
+        `/api/permintaan/${permintaanId}/tahapan/${tahapanId}`,
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
+      return res.data;
+    }
+
+    const res = await this.request<PermintaanDetail>(
+      `/api/permintaan/${permintaanId}/tahapan/${tahapanId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: payload.status,
+          catatan_hasil: payload.catatan_hasil,
+        }),
+      }
+    );
+    return res.data;
+  }
 }
 
 export const apiService = new ApiService();

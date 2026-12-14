@@ -36,6 +36,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/permintaan/{id}/progres', [PermintaanApiController::class, 'addProgres'])
         ->whereNumber('id')
         ->name('api.permintaan.progres');
+    Route::post('/permintaan/{id}/tahapan', [PermintaanApiController::class, 'storeTahapan'])
+        ->whereNumber('id')
+        ->name('api.permintaan.tahapan.store');
+    Route::match(['post', 'patch'], '/permintaan/{id}/tahapan/{tahapanId}', [PermintaanApiController::class, 'updateTahapanStatus'])
+        ->whereNumber(['id', 'tahapanId'])
+        ->name('api.permintaan.tahapan.status');
     Route::get('/developers', [PermintaanApiController::class, 'developers'])
         ->middleware('role:admin')
         ->name('api.developers');

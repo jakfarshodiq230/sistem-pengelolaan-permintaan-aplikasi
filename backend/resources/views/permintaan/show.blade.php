@@ -71,25 +71,335 @@
 
             <div class="pt-3">
                 <div class="text-muted fw-medium mb-2" style="font-size: 0.78rem;">Deskripsi Kebutuhan</div>
-                <div style="font-size: 0.88rem; line-height: 1.7; color: #27272a;">
-                    {!! nl2br(e($permintaan->deskripsi)) !!}
+                <div class="rich-html" style="font-size: 0.88rem; line-height: 1.7; color: #27272a;">
+                    {!! \App\Support\HtmlSanitizer::clean($permintaan->deskripsi) !!}
                 </div>
             </div>
 
             @if($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan)
                 <div class="mt-3 p-3 rounded-2" style="background: #fef2f2; border: 1px solid #fecaca; font-size: 0.84rem;">
                     <div class="fw-semibold text-danger mb-1">Alasan Penolakan</div>
-                    <div style="color: #7f1d1d;">{{ $permintaan->alasan_penolakan }}</div>
+                    <div class="rich-html" style="color: #7f1d1d;">{!! \App\Support\HtmlSanitizer::clean($permintaan->alasan_penolakan) !!}</div>
                 </div>
             @endif
 
             @if($permintaan->status === 'selesai' && $permintaan->catatan_penyelesaian)
                 <div class="mt-3 p-3 rounded-2" style="background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 0.84rem;">
                     <div class="fw-semibold text-success mb-1">Catatan Penyelesaian</div>
-                    <div style="color: #064e3b;">{{ $permintaan->catatan_penyelesaian }}</div>
+                    <div class="rich-html" style="color: #064e3b;">{!! \App\Support\HtmlSanitizer::clean($permintaan->catatan_penyelesaian) !!}</div>
                 </div>
             @endif
         </div>
+
+        <!-- Tahapan Pekerjaan, Sub-Step Penjadwalan & Bukti Penyelesaian -->
+        @php
+            $canManageSteps = in_array($permintaan->status, ['disetujui', 'dikerjakan'], true)
+                && $user->isAdmin();
+            $canExecuteSteps = $permintaan->status === 'dikerjakan'
+                && ($user->isAdmin() || ($user->isDeveloper() && (int) $permintaan->developer_id === (int) $user->id));
+            $jadwalBadgeClass = match ($statusJadwal['kode'] ?? 'aman') {
+                'terlambat' => 'pr-tinggi',
+                'mendekati' => 'pr-sedang',
+                'tepat_waktu' => 'st-selesai',
+                default => 'st-diverifikasi',
+            };
+        @endphp
+        @if($permintaan->tahapan->isNotEmpty() || $canManageSteps)
+        <div class="panel p-3 p-md-4 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-semibold mb-1">Tahapan Pekerjaan &amp; Penjadwalan</h2>
+                    <div class="d-flex flex-wrap align-items-center gap-2" style="font-size: 0.78rem;">
+                        <span class="text-muted">Progres: <strong class="text-dark">{{ $ringkasanTahapan['persen'] }}%</strong> ({{ $ringkasanTahapan['selesai'] }}/{{ $ringkasanTahapan['total'] }} tahap selesai)</span>
+                        <span class="tonal-badge {{ $jadwalBadgeClass }}">{{ $statusJadwal['label'] }}</span>
+                    </div>
+                </div>
+                @if($canManageSteps)
+                    <button
+                        type="button"
+                        class="btn btn-neutral btn-sm js-open-add-step"
+                        data-parent-id=""
+                        data-parent-nama=""
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalTambahTahapTiket"
+                    >
+                        <i class="bi bi-plus-lg me-1"></i>Tambah Step
+                    </button>
+                @endif
+            </div>
+
+            <div class="progress mb-3" style="height: 8px; background: #e2e8f0; border-radius: 999px;">
+                <div
+                    class="progress-bar"
+                    style="width: {{ $ringkasanTahapan['persen'] }}%; background-color: {{ $ringkasanTahapan['persen'] === 100 ? '#059669' : '#0052cc' }}; border-radius: 999px;"
+                ></div>
+            </div>
+
+            @if($permintaan->tahapan->isEmpty())
+                <p class="text-muted mb-0" style="font-size: 0.83rem;">Belum ada tahapan terjadwal. Klik <strong>Tambah Step</strong> untuk menyusun jadwal pekerjaan.</p>
+            @else
+                <div class="d-flex flex-column gap-3">
+                    @foreach($permintaan->tahapan as $step)
+                        @php
+                            $stepHasSub = $step->subTahapan->isNotEmpty();
+                            $stepJadwal = $step->status_jadwal;
+                            $stepStClass = match ($step->status) {
+                                'selesai' => 'st-selesai',
+                                'proses' => 'st-dikerjakan',
+                                'dilewati' => 'pr-belum',
+                                default => 'st-diajukan',
+                            };
+                            $stepJdClass = match ($stepJadwal['kode']) {
+                                'terlambat', 'selesai_terlambat' => 'pr-tinggi',
+                                'mendekati' => 'pr-sedang',
+                                'tepat_waktu' => 'st-selesai',
+                                default => 'pr-belum',
+                            };
+                        @endphp
+                        <div class="border rounded-2 p-3" style="background: #f8fafc;">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="mono-code">Step {{ $step->urutan }}</span>
+                                        <span class="fw-semibold text-dark">{{ $step->nama_tahapan }}</span>
+                                        <span class="tonal-badge {{ $stepStClass }}">{{ $step->status_label }}</span>
+                                        @if($step->estimasi_mulai || $step->estimasi_selesai)
+                                            <span class="tonal-badge {{ $stepJdClass }}">{{ $stepJadwal['label'] }}</span>
+                                        @endif
+                                        @if($step->wajib_bukti && !$stepHasSub)
+                                            <span class="text-muted" style="font-size: 0.72rem;">· Wajib bukti</span>
+                                        @endif
+                                    </div>
+                                    @if($step->deskripsi)
+                                        <div class="text-muted rich-html mb-1" style="font-size: 0.8rem;">{!! \App\Support\HtmlSanitizer::clean($step->deskripsi) !!}</div>
+                                    @endif
+                                    @if($step->estimasi_mulai || $step->estimasi_selesai)
+                                        <div class="text-muted" style="font-size: 0.75rem;">
+                                            <i class="bi bi-calendar3 me-1"></i>Jadwal:
+                                            {{ $step->estimasi_mulai?->format('d/m/Y') ?? '—' }} s.d. {{ $step->estimasi_selesai?->format('d/m/Y') ?? '—' }}
+                                            @if($stepHasSub)
+                                                · Progres {{ $step->progres_persen }}%
+                                            @endif
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if($canManageSteps)
+                                        <button
+                                            type="button"
+                                            class="btn btn-neutral btn-sm js-open-add-step"
+                                            data-parent-id="{{ $step->id }}"
+                                            data-parent-nama="{{ $step->nama_tahapan }}"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalTambahTahapTiket"
+                                        >
+                                            + Sub-Step
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn btn-neutral btn-sm js-open-edit-jadwal"
+                                            data-url="{{ route('permintaan.tahapan.update', [$permintaan, $step]) }}"
+                                            data-nama="{{ $step->nama_tahapan }}"
+                                            data-deskripsi="{{ $step->deskripsi }}"
+                                            data-mulai="{{ $step->estimasi_mulai?->format('Y-m-d') }}"
+                                            data-selesai="{{ $step->estimasi_selesai?->format('Y-m-d') }}"
+                                            data-bobot="{{ $step->bobot }}"
+                                            data-wajib="{{ $step->wajib_bukti ? '1' : '0' }}"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditJadwalTiket"
+                                        >
+                                            Jadwal
+                                        </button>
+                                    @endif
+
+                                    @if(!$stepHasSub && $canExecuteSteps && $step->status !== 'selesai')
+                                        @if($activeLeafStep && (int) $activeLeafStep->id === (int) $step->id)
+                                            @if($step->status === 'belum')
+                                                <form action="{{ route('permintaan.tahapan.status', [$permintaan, $step]) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    <input type="hidden" name="status" value="proses">
+                                                    <button type="submit" class="btn btn-neutral btn-sm">Mulai</button>
+                                                </form>
+                                            @endif
+                                            <button
+                                                type="button"
+                                                class="btn btn-primary btn-sm js-open-selesai-tahap"
+                                                data-url="{{ route('permintaan.tahapan.status', [$permintaan, $step]) }}"
+                                                data-nama="{{ $step->nama_tahapan }}"
+                                                data-wajib="{{ $step->wajib_bukti ? '1' : '0' }}"
+                                                data-has-bukti="{{ $step->lampiran_id ? '1' : '0' }}"
+                                                data-catatan="{{ $step->catatan_hasil }}"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalSelesaiTahap"
+                                            >
+                                                Selesai &amp; Bukti
+                                            </button>
+                                        @else
+                                            <span class="text-muted align-self-center" style="font-size: 0.74rem;"><i class="bi bi-lock me-1"></i>Menunggu tahap sebelumnya</span>
+                                        @endif
+                                    @endif
+
+                                    @if($user->isAdmin() && $canManageSteps)
+                                        <form action="{{ route('permintaan.tahapan.destroy', [$permintaan, $step]) }}" method="POST" onsubmit="return confirm('Hapus step {{ $step->nama_tahapan }}?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-neutral btn-sm text-danger">Hapus</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if(!$stepHasSub && ($step->catatan_hasil || $step->lampiran))
+                                <div class="mt-2 p-2 rounded-2 bg-white border d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 0.79rem;">
+                                    <div class="text-dark rich-html">
+                                        <strong>Hasil:</strong> {!! \App\Support\HtmlSanitizer::clean($step->catatan_hasil ?: '-') !!}
+                                    </div>
+                                    @if($step->lampiran)
+                                        @php
+                                            $bPrev = route('permintaan.lampiran.preview', [$permintaan, $step->lampiran]);
+                                            $bDl = route('permintaan.lampiran', [$permintaan, $step->lampiran]);
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            class="btn btn-neutral btn-sm js-btn-preview"
+                                            data-preview-url="{{ $bPrev }}"
+                                            data-download-url="{{ $bDl }}"
+                                            data-filename="{{ $step->lampiran->nama_file }}"
+                                            data-mime="{{ $step->lampiran->tipe }}"
+                                        >
+                                            <i class="bi bi-file-earmark-check me-1 text-success"></i>Lihat Bukti
+                                        </button>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <!-- Sub-Step Penjadwalan Pekerjaan -->
+                            @if($stepHasSub)
+                                <div class="mt-3 ps-3 border-start" style="border-width: 2px !important; border-color: #bfdbfe !important;">
+                                    @foreach($step->subTahapan as $sub)
+                                        @php
+                                            $subJadwal = $sub->status_jadwal;
+                                            $subStClass = match ($sub->status) {
+                                                'selesai' => 'st-selesai',
+                                                'proses' => 'st-dikerjakan',
+                                                'dilewati' => 'pr-belum',
+                                                default => 'st-diajukan',
+                                            };
+                                            $subJdClass = match ($subJadwal['kode']) {
+                                                'terlambat', 'selesai_terlambat' => 'pr-tinggi',
+                                                'mendekati' => 'pr-sedang',
+                                                'tepat_waktu' => 'st-selesai',
+                                                default => 'pr-belum',
+                                            };
+                                        @endphp
+                                        <div class="p-2 px-3 rounded-2 bg-white border {{ !$loop->last ? 'mb-2' : '' }}">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                <div class="min-w-0 flex-grow-1">
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        <span class="text-primary fw-semibold" style="font-size: 0.76rem;">{{ $step->urutan }}.{{ $sub->urutan }}</span>
+                                                        <span class="fw-medium text-dark" style="font-size: 0.84rem;">{{ $sub->nama_tahapan }}</span>
+                                                        <span class="tonal-badge {{ $subStClass }}" style="font-size: 0.7rem;">{{ $sub->status_label }}</span>
+                                                        @if($sub->estimasi_mulai || $sub->estimasi_selesai)
+                                                            <span class="tonal-badge {{ $subJdClass }}" style="font-size: 0.7rem;">{{ $subJadwal['label'] }}</span>
+                                                        @endif
+                                                    </div>
+                                                    @if($sub->deskripsi)
+                                                        <div class="text-muted rich-html mt-1" style="font-size: 0.77rem;">{!! \App\Support\HtmlSanitizer::clean($sub->deskripsi) !!}</div>
+                                                    @endif
+                                                    <div class="text-muted mt-1" style="font-size: 0.74rem;">
+                                                        <i class="bi bi-calendar3 me-1"></i>{{ $sub->estimasi_mulai?->format('d/m/Y') ?? '—' }} s.d. {{ $sub->estimasi_selesai?->format('d/m/Y') ?? '—' }}
+                                                        @if($sub->wajib_bukti) · Wajib bukti @endif
+                                                    </div>
+                                                </div>
+
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    @if($canManageSteps)
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-neutral btn-sm js-open-edit-jadwal"
+                                                            data-url="{{ route('permintaan.tahapan.update', [$permintaan, $sub]) }}"
+                                                            data-nama="{{ $sub->nama_tahapan }}"
+                                                            data-deskripsi="{{ $sub->deskripsi }}"
+                                                            data-mulai="{{ $sub->estimasi_mulai?->format('Y-m-d') }}"
+                                                            data-selesai="{{ $sub->estimasi_selesai?->format('Y-m-d') }}"
+                                                            data-bobot="{{ $sub->bobot }}"
+                                                            data-wajib="{{ $sub->wajib_bukti ? '1' : '0' }}"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#modalEditJadwalTiket"
+                                                        >
+                                                            Jadwal
+                                                        </button>
+                                                    @endif
+                                                    @if($canExecuteSteps && $sub->status !== 'selesai')
+                                                        @if($activeLeafStep && (int) $activeLeafStep->id === (int) $sub->id)
+                                                            @if($sub->status === 'belum')
+                                                                <form action="{{ route('permintaan.tahapan.status', [$permintaan, $sub]) }}" method="POST" class="d-inline">
+                                                                    @csrf
+                                                                    <input type="hidden" name="status" value="proses">
+                                                                    <button type="submit" class="btn btn-neutral btn-sm">Mulai</button>
+                                                                </form>
+                                                            @endif
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-primary btn-sm js-open-selesai-tahap"
+                                                                data-url="{{ route('permintaan.tahapan.status', [$permintaan, $sub]) }}"
+                                                                data-nama="{{ $sub->nama_tahapan }}"
+                                                                data-wajib="{{ $sub->wajib_bukti ? '1' : '0' }}"
+                                                                data-has-bukti="{{ $sub->lampiran_id ? '1' : '0' }}"
+                                                                data-catatan="{{ $sub->catatan_hasil }}"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#modalSelesaiTahap"
+                                                            >
+                                                                Selesai &amp; Bukti
+                                                            </button>
+                                                        @else
+                                                            <span class="text-muted align-self-center" style="font-size: 0.72rem;"><i class="bi bi-lock me-1"></i>Menunggu tahap sebelumnya</span>
+                                                        @endif
+                                                    @endif
+                                                    @if($user->isAdmin() && $canManageSteps)
+                                                        <form action="{{ route('permintaan.tahapan.destroy', [$permintaan, $sub]) }}" method="POST" onsubmit="return confirm('Hapus sub-step {{ $sub->nama_tahapan }}?');">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-neutral btn-sm text-danger">Hapus</button>
+                                                        </form>
+                                                    @endif
+                                                </div>
+                                            </div>
+
+                                            @if($sub->catatan_hasil || $sub->lampiran)
+                                                <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 0.77rem;">
+                                                    <div class="text-dark rich-html">
+                                                        <strong>Hasil:</strong> {!! \App\Support\HtmlSanitizer::clean($sub->catatan_hasil ?: '-') !!}
+                                                    </div>
+                                                    @if($sub->lampiran)
+                                                        @php
+                                                            $sbPrev = route('permintaan.lampiran.preview', [$permintaan, $sub->lampiran]);
+                                                            $sbDl = route('permintaan.lampiran', [$permintaan, $sub->lampiran]);
+                                                        @endphp
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-neutral btn-sm js-btn-preview"
+                                                            data-preview-url="{{ $sbPrev }}"
+                                                            data-download-url="{{ $sbDl }}"
+                                                            data-filename="{{ $sub->lampiran->nama_file }}"
+                                                            data-mime="{{ $sub->lampiran->tipe }}"
+                                                        >
+                                                            <i class="bi bi-file-earmark-check me-1 text-success"></i>Lihat Bukti
+                                                        </button>
+                                                    @endif
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+        @endif
 
         <!-- Lampiran dengan Fitur Preview PDF & Gambar -->
         <div class="panel p-3 p-md-4 mb-3">
@@ -195,8 +505,8 @@
                         </div>
 
                         @if($riwayat->catatan)
-                            <div class="history-note note-{{ $stKe }}">
-                                {{ $riwayat->catatan }}
+                            <div class="history-note note-{{ $stKe }} rich-html">
+                                {!! \App\Support\HtmlSanitizer::clean($riwayat->catatan) !!}
                             </div>
                         @endif
                     </div>
@@ -286,6 +596,36 @@
                     <div class="fw-medium mb-2" style="font-size: 0.83rem;">Catatan Progres</div>
                     <form action="{{ route('permintaan.progres', $permintaan) }}" method="POST" id="formProgresAjax">
                         @csrf
+                        @if($permintaan->tahapan->isNotEmpty())
+                            <div class="mb-2">
+                                <label for="selectTahapanProgres" class="form-label" style="font-size: 0.76rem;">Step / Sub-Step yang Dikerjakan <span class="text-danger">*</span></label>
+                                <select name="tahapan_id" id="selectTahapanProgres" required class="form-select form-select-sm">
+                                    @foreach($permintaan->tahapan as $stOpt)
+                                        @if($stOpt->subTahapan->isNotEmpty())
+                                            <optgroup label="Step {{ $stOpt->urutan }}: {{ $stOpt->nama_tahapan }}">
+                                                @foreach($stOpt->subTahapan as $subOpt)
+                                                    @php
+                                                        $isAct = $activeLeafStep && (int) $activeLeafStep->id === (int) $subOpt->id;
+                                                        $isDone = $subOpt->isSelesaiAtauDilewati();
+                                                    @endphp
+                                                    <option value="{{ $subOpt->id }}" {{ $isAct ? 'selected' : '' }} {{ (!$isAct && !$isDone) ? 'disabled' : '' }}>
+                                                        {{ $stOpt->urutan }}.{{ $subOpt->urutan }} {{ $subOpt->nama_tahapan }} {{ $isAct ? '(Aktif)' : ($isDone ? '(Selesai)' : '(Terkunci)') }}
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                        @else
+                                            @php
+                                                $isAct = $activeLeafStep && (int) $activeLeafStep->id === (int) $stOpt->id;
+                                                $isDone = $stOpt->isSelesaiAtauDilewati();
+                                            @endphp
+                                            <option value="{{ $stOpt->id }}" {{ $isAct ? 'selected' : '' }} {{ (!$isAct && !$isDone) ? 'disabled' : '' }}>
+                                                Step {{ $stOpt->urutan }}: {{ $stOpt->nama_tahapan }} {{ $isAct ? '(Aktif)' : ($isDone ? '(Selesai)' : '(Terkunci)') }}
+                                            </option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                         <div class="mb-2">
                             <textarea name="catatan" id="inputCatatanProgres" rows="3" required minlength="3" class="form-control form-control-sm" placeholder="Catat perkembangan pengerjaan..."></textarea>
                         </div>
@@ -295,13 +635,24 @@
 
                 <div>
                     <div class="fw-medium mb-2" style="font-size: 0.83rem;">Penyelesaian Pekerjaan</div>
+                    @if($ringkasanTahapan['total'] > 0 && $ringkasanTahapan['belum'] > 0)
+                        <div class="p-2 px-3 rounded-2 mb-2" style="background: #fffbeb; border: 1px solid #fde68a; font-size: 0.78rem; color: #92400e;">
+                            Masih ada <strong>{{ $ringkasanTahapan['belum'] }} tahap/sub-tahap</strong> yang wajib diselesaikan beserta buktinya sebelum menandai Selesai.
+                        </div>
+                    @endif
                     <form action="{{ route('permintaan.status', $permintaan) }}" method="POST" class="js-ajax-status-form">
                         @csrf
                         <input type="hidden" name="status" value="selesai">
                         <div class="mb-2">
                             <textarea name="catatan_penyelesaian" rows="3" required class="form-control form-control-sm" placeholder="Ringkasan hasil pekerjaan yang diserahkan (wajib)..."></textarea>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm w-100">Tandai Selesai</button>
+                        <button
+                            type="submit"
+                            class="btn btn-primary btn-sm w-100"
+                            @if($ringkasanTahapan['total'] > 0 && $ringkasanTahapan['belum'] > 0) disabled @endif
+                        >
+                            Tandai Selesai
+                        </button>
                     </form>
                 </div>
 
@@ -323,6 +674,131 @@
                 </p>
             @endif
         </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Step / Sub-Step Penjadwalan -->
+<div class="modal fade" id="modalTambahTahapTiket" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('permintaan.tahapan.store', $permintaan) }}" method="POST" class="modal-content border-0 shadow">
+            @csrf
+            <input type="hidden" name="parent_id" id="tiketStepParentId" value="">
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title h6 fw-semibold" id="tiketStepModalTitle">Tambah Step Pekerjaan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Nama Tahapan / Sub-Pekerjaan <span class="text-danger">*</span></label>
+                    <input type="text" name="nama_tahapan" required maxlength="150" class="form-control form-control-sm" placeholder="Misal: Pembuatan Modul Laporan">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Estimasi Mulai</label>
+                        <input type="date" name="estimasi_mulai" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Estimasi Selesai</label>
+                        <input type="date" name="estimasi_selesai" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    @include('components.bobot-progress-input', ['inputId' => 'tiketAddBobot', 'value' => 1])
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Rincian Tugas</label>
+                    <textarea name="deskripsi" rows="2" class="form-control form-control-sm" placeholder="Target keluaran yang dikerjakan..."></textarea>
+                </div>
+                @if($user->isAdmin())
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="wajib_bukti" id="tiketWajibBukti" value="1" checked>
+                        <label class="form-check-label small" for="tiketWajibBukti">Wajib unggah bukti penyelesaian</label>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer border-top py-2">
+                <button type="button" class="btn btn-neutral btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Jadwal Step / Sub-Step -->
+<div class="modal fade" id="modalEditJadwalTiket" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="formEditJadwalTiket" method="POST" class="modal-content border-0 shadow">
+            @csrf
+            @method('PUT')
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title h6 fw-semibold">Atur Jadwal &amp; Rincian Tahapan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Nama Tahapan <span class="text-danger">*</span></label>
+                    <input type="text" name="nama_tahapan" id="editJadwalNama" required maxlength="150" class="form-control form-control-sm">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Estimasi Mulai</label>
+                        <input type="date" name="estimasi_mulai" id="editJadwalMulai" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Estimasi Selesai</label>
+                        <input type="date" name="estimasi_selesai" id="editJadwalSelesai" class="form-control form-control-sm">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    @include('components.bobot-progress-input', ['inputId' => 'editJadwalBobot', 'value' => 1])
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Rincian Tugas</label>
+                    <textarea name="deskripsi" id="editJadwalDeskripsi" rows="2" class="form-control form-control-sm"></textarea>
+                </div>
+                @if($user->isAdmin())
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="wajib_bukti" id="editJadwalWajib" value="1">
+                        <label class="form-check-label small" for="editJadwalWajib">Wajib unggah bukti penyelesaian</label>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer border-top py-2">
+                <button type="button" class="btn btn-neutral btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Jadwal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Selesaikan Tahap & Unggah Bukti -->
+<div class="modal fade" id="modalSelesaiTahap" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="formSelesaiTahap" method="POST" enctype="multipart/form-data" class="modal-content border-0 shadow">
+            @csrf
+            <input type="hidden" name="status" value="selesai">
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title h6 fw-semibold">Selesaikan: <span id="selesaiTahapNama" class="text-primary"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Catatan Hasil Penyelesaian <span class="text-danger">*</span></label>
+                    <textarea name="catatan_hasil" id="selesaiTahapCatatan" rows="3" required class="form-control form-control-sm" placeholder="Uraikan hasil pekerjaan pada tahap ini..."></textarea>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label">
+                        Unggah Bukti Penyelesaian <span id="selesaiBuktiReqTag" class="text-danger">*</span>
+                    </label>
+                    <input type="file" name="bukti" id="selesaiBuktiFile" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="form-control form-control-sm">
+                    <div class="form-text" style="font-size: 0.74rem;">Format PDF, JPG, atau PNG (maks. 2 MB), mis. dokumen SRS, gambar ERD/Flowchart, atau bukti uji coba.</div>
+                </div>
+            </div>
+            <div class="modal-footer border-top py-2">
+                <button type="button" class="btn btn-neutral btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Tandai Selesai</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -420,9 +896,11 @@
     if (formProgres) {
         formProgres.addEventListener('submit', async function (e) {
             e.preventDefault();
+            if (window.syncRichTextEditors) window.syncRichTextEditors();
             const alertBox = document.getElementById('ajaxActionAlert');
             const btn = document.getElementById('btnSimpanProgres');
             const input = document.getElementById('inputCatatanProgres');
+            const tahapanSel = document.getElementById('selectTahapanProgres');
             const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
             btn.disabled = true;
@@ -437,7 +915,10 @@
                         'X-CSRF-TOKEN': csrf,
                         'X-Requested-With': 'XMLHttpRequest'
                     },
-                    body: JSON.stringify({ catatan: input.value })
+                    body: JSON.stringify({
+                        tahapan_id: tahapanSel ? tahapanSel.value : null,
+                        catatan: input.value
+                    })
                 });
 
                 const json = await res.json();
@@ -458,10 +939,14 @@
                         <div class="text-muted" style="font-size: 0.77rem;">
                             Oleh <span class="text-dark fw-medium">${escapeHtml(json.data.oleh)}</span> · Developer
                         </div>
-                        <div class="history-note note-dikerjakan">${escapeHtml(json.data.catatan)}</div>
+                        <div class="history-note note-dikerjakan rich-html">${json.data.catatan}</div>
                     </div>
                 `);
-                input.value = '';
+                if (window.setRichTextValue) {
+                    window.setRichTextValue(input, '');
+                } else {
+                    input.value = '';
+                }
 
                 alertBox.className = 'alert alert-light border py-2 px-3 mb-3';
                 alertBox.textContent = json.message;
@@ -511,6 +996,45 @@
                 alertBox.textContent = err.message;
                 submitBtn.disabled = false;
             }
+        });
+    });
+
+    document.querySelectorAll('.js-open-add-step').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pId = this.dataset.parentId || '';
+            const pNama = this.dataset.parentNama || '';
+            document.getElementById('tiketStepParentId').value = pId;
+            document.getElementById('tiketStepModalTitle').textContent = pId
+                ? ('Tambah Sub-Step — ' + pNama)
+                : 'Tambah Step Utama';
+        });
+    });
+
+    document.querySelectorAll('.js-open-edit-jadwal').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('formEditJadwalTiket').action = this.dataset.url;
+            document.getElementById('editJadwalNama').value = this.dataset.nama || '';
+            window.setRichTextValue(document.getElementById('editJadwalDeskripsi'), this.dataset.deskripsi || '');
+            document.getElementById('editJadwalMulai').value = this.dataset.mulai || '';
+            document.getElementById('editJadwalSelesai').value = this.dataset.selesai || '';
+            window.setBobotValue(document.getElementById('editJadwalBobot'), this.dataset.bobot || '1');
+            const wajibEl = document.getElementById('editJadwalWajib');
+            if (wajibEl) {
+                wajibEl.checked = this.dataset.wajib === '1';
+            }
+        });
+    });
+
+    document.querySelectorAll('.js-open-selesai-tahap').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('formSelesaiTahap').action = this.dataset.url;
+            document.getElementById('selesaiTahapNama').textContent = this.dataset.nama || '';
+            window.setRichTextValue(document.getElementById('selesaiTahapCatatan'), this.dataset.catatan || '');
+            const needFile = this.dataset.wajib === '1' && this.dataset.hasBukti !== '1';
+            const fileInput = document.getElementById('selesaiBuktiFile');
+            const reqTag = document.getElementById('selesaiBuktiReqTag');
+            fileInput.required = needFile;
+            reqTag.classList.toggle('d-none', !needFile);
         });
     });
 </script>

@@ -92,7 +92,8 @@ class DashboardController extends Controller
 
         $terbaru = (clone $baseQuery)
             ->with(['perangkatDaerah', 'developer'])
-            ->orderByDesc('updated_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(6)
             ->get();
 

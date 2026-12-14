@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Lampiran;
 use App\Models\Permintaan;
+use App\Models\PermintaanTahapan;
 use App\Models\RiwayatStatus;
 use App\Models\User;
 use App\Services\PermintaanStatusService;
+use App\Services\TahapanPermintaanService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class PermintaanApiController extends Controller
 {
     public function __construct(
-        private readonly PermintaanStatusService $statusService
+        private readonly PermintaanStatusService $statusService,
+        private readonly TahapanPermintaanService $tahapanService
     ) {}
 
     /**
@@ -35,7 +38,7 @@ class PermintaanApiController extends Controller
         $validated = $request->validate([
             'status' => ['nullable', 'string', Rule::in(Permintaan::STATUS_LIST)],
             'prioritas' => ['nullable', 'string', Rule::in(['rendah', 'sedang', 'tinggi'])],
-            'jenis' => ['nullable', 'string', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
+            'jenis' => ['nullable', 'string', Rule::in(array_keys(Permintaan::JENIS_LABELS))],
             'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -45,7 +48,7 @@ class PermintaanApiController extends Controller
         $perPage = (int) ($validated['per_page'] ?? 10);
 
         $query = Permintaan::query()
-            ->with(['perangkatDaerah', 'pemohon', 'developer'])
+            ->with(['perangkatDaerah', 'pemohon', 'developer', 'tahapan.subTahapan'])
             ->accessibleBy($user);
 
         if (! empty($validated['status'])) {
@@ -68,7 +71,7 @@ class PermintaanApiController extends Controller
             });
         }
 
-        $paginator = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($perPage);
+        $paginator = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
 
         $items = collect($paginator->items())
             ->map(fn (Permintaan $item) => $this->transformSummary($item))
@@ -101,6 +104,10 @@ class PermintaanApiController extends Controller
             'developer',
             'riwayatStatus.user',
             'lampiran',
+            'tahapan.lampiran',
+            'tahapan.pelaksana',
+            'tahapan.subTahapan.lampiran',
+            'tahapan.subTahapan.pelaksana',
         ])->find($id);
 
         if (! $permintaan) {
@@ -130,7 +137,7 @@ class PermintaanApiController extends Controller
 
         $validated = $request->validate([
             'judul' => ['required', 'string', 'min:5', 'max:200'],
-            'jenis' => ['required', 'string', Rule::in(['aplikasi_baru', 'pengembangan_fitur', 'perbaikan_bug'])],
+            'jenis' => ['required', 'string', Rule::in(array_keys(Permintaan::JENIS_LABELS))],
             'deskripsi' => ['required', 'string', 'min:10'],
             'target_tanggal' => ['required', 'date', 'after_or_equal:today'],
             'lampiran' => ['nullable', 'array', 'max:5'],
@@ -251,17 +258,137 @@ class PermintaanApiController extends Controller
         }
 
         $validated = $request->validate([
+            'tahapan_id' => ['nullable', 'integer'],
             'catatan' => ['required', 'string', 'min:3', 'max:2000'],
         ], [
             'catatan.required' => 'Catatan progres wajib diisi.',
         ]);
 
-        $this->statusService->addProgressNote($permintaan, $request->user(), $validated['catatan']);
-        $permintaan->load(['perangkatDaerah', 'pemohon', 'developer', 'riwayatStatus.user', 'lampiran']);
+        $this->statusService->addProgressNote(
+            $permintaan,
+            $request->user(),
+            $validated['catatan'],
+            isset($validated['tahapan_id']) ? (int) $validated['tahapan_id'] : null
+        );
+        $permintaan->load([
+            'perangkatDaerah',
+            'pemohon',
+            'developer',
+            'riwayatStatus.user',
+            'lampiran',
+            'tahapan.lampiran',
+            'tahapan.pelaksana',
+            'tahapan.subTahapan.lampiran',
+            'tahapan.subTahapan.pelaksana',
+        ]);
 
         return ApiResponse::success(
             $this->transformDetail($permintaan),
             'Catatan progres berhasil ditambahkan.'
+        );
+    }
+
+    /**
+     * POST /api/permintaan/{id}/tahapan
+     * Menambahkan step utama atau sub-step penjadwalan pekerjaan.
+     */
+    public function storeTahapan(Request $request, int $id): JsonResponse
+    {
+        $permintaan = Permintaan::find($id);
+        if (! $permintaan) {
+            return ApiResponse::error('Data permintaan tidak ditemukan.', 404);
+        }
+
+        if (Gate::forUser($request->user())->denies('view', $permintaan)) {
+            return ApiResponse::error('Anda tidak berhak mengakses permintaan ini.', 403);
+        }
+
+        $validated = $request->validate([
+            'parent_id' => ['nullable', 'integer'],
+            'nama_tahapan' => ['required', 'string', 'min:3', 'max:150'],
+            'deskripsi' => ['nullable', 'string', 'max:1000'],
+            'estimasi_mulai' => ['nullable', 'date'],
+            'estimasi_selesai' => ['nullable', 'date', 'after_or_equal:estimasi_mulai'],
+            'bobot' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'wajib_bukti' => ['nullable', 'boolean'],
+        ]);
+
+        $this->tahapanService->addStep($permintaan, $request->user(), $validated);
+        $permintaan->load([
+            'perangkatDaerah',
+            'pemohon',
+            'developer',
+            'riwayatStatus.user',
+            'lampiran',
+            'tahapan.lampiran',
+            'tahapan.pelaksana',
+            'tahapan.subTahapan.lampiran',
+            'tahapan.subTahapan.pelaksana',
+        ]);
+
+        return ApiResponse::success(
+            $this->transformDetail($permintaan),
+            'Tahapan penjadwalan berhasil ditambahkan.'
+        );
+    }
+
+    /**
+     * POST|PATCH /api/permintaan/{id}/tahapan/{tahapanId}
+     * Memperbarui status step/sub-step dan mengunggah bukti penyelesaian (PDF/JPG/PNG).
+     */
+    public function updateTahapanStatus(Request $request, int $id, int $tahapanId): JsonResponse
+    {
+        $permintaan = Permintaan::find($id);
+        if (! $permintaan) {
+            return ApiResponse::error('Data permintaan tidak ditemukan.', 404);
+        }
+
+        if (Gate::forUser($request->user())->denies('view', $permintaan)) {
+            return ApiResponse::error('Anda tidak berhak mengakses permintaan ini.', 403);
+        }
+
+        $tahapan = PermintaanTahapan::where('id', $tahapanId)
+            ->where('permintaan_id', $permintaan->id)
+            ->first();
+        if (! $tahapan) {
+            return ApiResponse::error('Tahapan tidak ditemukan.', 404);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string'],
+            'catatan_hasil' => ['nullable', 'string', 'max:2000'],
+            'bukti' => [
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'mimetypes:application/pdf,image/jpeg,image/png',
+                'max:2048',
+            ],
+        ]);
+
+        $this->tahapanService->updateStepStatus(
+            $tahapan,
+            $request->user(),
+            $validated['status'],
+            $validated['catatan_hasil'] ?? null,
+            $request->file('bukti')
+        );
+
+        $permintaan->load([
+            'perangkatDaerah',
+            'pemohon',
+            'developer',
+            'riwayatStatus.user',
+            'lampiran',
+            'tahapan.lampiran',
+            'tahapan.pelaksana',
+            'tahapan.subTahapan.lampiran',
+            'tahapan.subTahapan.pelaksana',
+        ]);
+
+        return ApiResponse::success(
+            $this->transformDetail($permintaan),
+            'Status tahapan berhasil diperbarui.'
         );
     }
 
@@ -362,6 +489,9 @@ class PermintaanApiController extends Controller
 
     private function transformSummary(Permintaan $item): array
     {
+        $ringkasan = $item->ringkasan_tahapan;
+        $jadwal = $item->status_jadwal;
+
         return [
             'id' => $item->id,
             'nomor' => $item->nomor,
@@ -377,6 +507,11 @@ class PermintaanApiController extends Controller
             'pemohon' => $item->pemohon?->nama,
             'developer' => $item->developer?->nama,
             'target_tanggal' => $item->target_tanggal?->format('Y-m-d'),
+            'progres_persen' => $ringkasan['persen'],
+            'tahapan_selesai' => $ringkasan['selesai'],
+            'tahapan_total' => $ringkasan['total'],
+            'status_jadwal' => $jadwal['kode'],
+            'status_jadwal_label' => $jadwal['label'],
             'created_at' => $item->created_at?->timezone('Asia/Jakarta')->toIso8601String(),
             'updated_at' => $item->updated_at?->timezone('Asia/Jakarta')->toIso8601String(),
         ];
@@ -384,34 +519,8 @@ class PermintaanApiController extends Controller
 
     private function transformDetail(Permintaan $item): array
     {
-        return array_merge($this->transformSummary($item), [
-            'deskripsi' => $item->deskripsi,
-            'alasan_penolakan' => $item->alasan_penolakan,
-            'catatan_penyelesaian' => $item->catatan_penyelesaian,
-            'pemohon_detail' => $item->pemohon ? [
-                'id' => $item->pemohon->id,
-                'nama' => $item->pemohon->nama,
-                'username' => $item->pemohon->username,
-            ] : null,
-            'developer_detail' => $item->developer ? [
-                'id' => $item->developer->id,
-                'nama' => $item->developer->nama,
-                'username' => $item->developer->username,
-            ] : null,
-            'riwayat_status' => $item->riwayatStatus->map(fn (RiwayatStatus $r) => [
-                'id' => $r->id,
-                'status_dari' => $r->status_dari,
-                'status_dari_label' => $r->status_dari_label,
-                'status_ke' => $r->status_ke,
-                'status_ke_label' => $r->status_ke_label,
-                'catatan' => $r->catatan,
-                'user_id' => $r->user_id,
-                'oleh' => $r->user?->nama,
-                'peran_pelaku' => $r->user?->peran_label,
-                'waktu' => $r->waktu?->timezone('Asia/Jakarta')->toIso8601String(),
-                'waktu_format' => $r->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
-            ])->values()->all(),
-            'lampiran' => $item->lampiran->map(fn ($l) => [
+        $transformLampiran = function ($l) use ($item) {
+            return [
                 'id' => $l->id,
                 'nama_file' => $l->nama_file,
                 'ukuran' => $l->ukuran,
@@ -429,7 +538,64 @@ class PermintaanApiController extends Controller
                     ['permintaan' => $item->id, 'lampiran' => $l->id],
                     false
                 ),
+            ];
+        };
+
+        $transformTahapan = function (PermintaanTahapan $t) use ($transformLampiran, &$transformTahapan) {
+            $subs = $t->relationLoaded('subTahapan') ? $t->subTahapan : collect();
+            $jadwal = $t->status_jadwal;
+
+            return [
+                'id' => $t->id,
+                'parent_id' => $t->parent_id,
+                'urutan' => $t->urutan,
+                'nama_tahapan' => $t->nama_tahapan,
+                'deskripsi' => $t->deskripsi,
+                'status' => $t->status,
+                'status_label' => $t->status_label,
+                'wajib_bukti' => $t->wajib_bukti,
+                'bobot' => $t->bobot,
+                'progres_persen' => $t->progres_persen,
+                'estimasi_mulai' => $t->estimasi_mulai?->format('Y-m-d'),
+                'estimasi_selesai' => $t->estimasi_selesai?->format('Y-m-d'),
+                'status_jadwal' => $jadwal['kode'],
+                'status_jadwal_label' => $jadwal['label'],
+                'catatan_hasil' => $t->catatan_hasil,
+                'pelaksana' => $t->pelaksana?->nama,
+                'bukti' => $t->lampiran ? $transformLampiran($t->lampiran) : null,
+                'sub_tahapan' => $subs->map(fn (PermintaanTahapan $sub) => $transformTahapan($sub))->values()->all(),
+            ];
+        };
+
+        return array_merge($this->transformSummary($item), [
+            'deskripsi' => $item->deskripsi,
+            'alasan_penolakan' => $item->alasan_penolakan,
+            'catatan_penyelesaian' => $item->catatan_penyelesaian,
+            'pemohon_detail' => $item->pemohon ? [
+                'id' => $item->pemohon->id,
+                'nama' => $item->pemohon->nama,
+                'username' => $item->pemohon->username,
+            ] : null,
+            'developer_detail' => $item->developer ? [
+                'id' => $item->developer->id,
+                'nama' => $item->developer->nama,
+                'username' => $item->developer->username,
+            ] : null,
+            'tahapan' => $item->tahapan->map(fn (PermintaanTahapan $t) => $transformTahapan($t))->values()->all(),
+            'riwayat_status' => $item->riwayatStatus->map(fn (RiwayatStatus $r) => [
+                'id' => $r->id,
+                'status_dari' => $r->status_dari,
+                'status_dari_label' => $r->status_dari_label,
+                'status_ke' => $r->status_ke,
+                'status_ke_label' => $r->status_ke_label,
+                'catatan' => $r->catatan,
+                'user_id' => $r->user_id,
+                'oleh' => $r->user?->nama,
+                'peran_pelaku' => $r->user?->peran_label,
+                'waktu' => $r->waktu?->timezone('Asia/Jakarta')->toIso8601String(),
+                'waktu_format' => $r->waktu?->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB',
             ])->values()->all(),
+            'lampiran' => $item->lampiran->map($transformLampiran)->values()->all(),
         ]);
     }
 }

@@ -16,6 +16,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(TemplateTahapanSeeder::class);
+
         // 1. Seed 6 Perangkat Daerah Fiktif (minimal 5, mencakup dinas, badan, kecamatan)
         $opdData = [
             'diskominfo' => [
@@ -416,6 +418,61 @@ class DatabaseSeeder extends Seeder
                 'developer' => $dev1,
                 'base_time' => '2026-11-07 08:50:00',
             ],
+            [
+                'nomor' => 'REQ-2026-0019',
+                'judul' => 'Integrasi Single Sign-On (SSO) Portal Layanan Daerah dengan Server Diskominfo',
+                'jenis' => 'lainnya',
+                'deskripsi' => 'Migrasi dan sinkronisasi autentikasi OAuth2 antar aplikasi layanan OPD ke pusat identitas Diskominfo.',
+                'target_tanggal' => '2026-12-28',
+                'prioritas' => 'tinggi',
+                'status' => Permintaan::STATUS_DIKERJAKAN,
+                'opd' => $opd['badan_c'],
+                'pemohon' => $opBadan,
+                'developer' => $dev2,
+                'base_time' => '2026-12-01 09:00:00',
+                'progres_note' => 'Tahap identifikasi endpoint OAuth2 selesai beserta dokumen spesifikasi integrasi.',
+            ],
+            [
+                'nomor' => 'REQ-2026-0020',
+                'judul' => 'Sistem Informasi Pengelolaan Aset & Pemeliharaan Kendaraan Dinas',
+                'jenis' => 'aplikasi_baru',
+                'deskripsi' => 'Pembangunan sistem inventarisasi kendaraan dinas, jadwal servis berkala, dan riwayat penggunaan BBM.',
+                'target_tanggal' => '2026-12-12',
+                'prioritas' => 'tinggi',
+                'status' => Permintaan::STATUS_DIKERJAKAN,
+                'opd' => $opd['dinas_a'],
+                'pemohon' => $opDinas,
+                'developer' => $dev1,
+                'base_time' => '2026-11-20 08:30:00',
+                'progres_note' => 'Analisa kebutuhan dan perancangan ERD selesai beserta bukti PDF, lanjut pengembangan modul utama.',
+            ],
+            [
+                'nomor' => 'REQ-2026-0021',
+                'judul' => 'Penanganan Gangguan Koneksi VPN & Akses Sistem Layanan Kecamatan',
+                'jenis' => 'it_support',
+                'deskripsi' => 'Koneksi VPN dari kantor Kecamatan Contoh B menuju server pusat Diskominfo terputus berkala setiap siang hari.',
+                'target_tanggal' => '2026-12-20',
+                'prioritas' => 'tinggi',
+                'status' => Permintaan::STATUS_DIKERJAKAN,
+                'opd' => $opd['kec_b'],
+                'pemohon' => $opKec,
+                'developer' => $dev2,
+                'base_time' => '2026-12-05 09:30:00',
+                'progres_note' => 'Diagnosa awal selesai, sedang dilakukan penyesuaian konfigurasi gateway dan uji kestabilan.',
+            ],
+            [
+                'nomor' => 'REQ-2026-0022',
+                'judul' => 'Dukungan Konfigurasi Akun Email Resmi & Sertifikat SSL Subdomain Dinas',
+                'jenis' => 'it_support',
+                'deskripsi' => 'Permintaan bantuan teknis pembuatan akun email resmi bidang serta pembaruan sertifikat SSL subdomain.',
+                'target_tanggal' => '2026-12-24',
+                'prioritas' => null,
+                'status' => Permintaan::STATUS_DIAJUKAN,
+                'opd' => $opd['dinas_d'],
+                'pemohon' => $opDinkes,
+                'developer' => null,
+                'base_time' => '2026-12-10 10:15:00',
+            ],
         ];
 
         // Buat contoh berkas lampiran PDF KAK fiktif yang memiliki teks terbaca saat dipratinjau
@@ -584,6 +641,109 @@ class DatabaseSeeder extends Seeder
                     'ukuran' => strlen($pdfBytes),
                     'tipe' => 'application/pdf',
                 ]);
+            }
+
+            // Bangkitkan contoh tahapan & sub-tahapan penjadwalan untuk status disetujui/dikerjakan/selesai
+            if (in_array($row['status'], [
+                Permintaan::STATUS_DISETUJUI,
+                Permintaan::STATUS_DIKERJAKAN,
+                Permintaan::STATUS_SELESAI,
+            ], true)) {
+                $tplSteps = \App\Models\TemplateTahapan::where('jenis', $row['jenis'])
+                    ->whereNull('parent_id')
+                    ->where('aktif', true)
+                    ->with(['subTahapan' => fn ($q) => $q->where('aktif', true)])
+                    ->orderBy('urutan')
+                    ->get();
+
+                $startSchedule = $t0->copy()->startOfDay();
+                $endSchedule = ($permintaan->target_tanggal ?? $t0->copy()->addDays(21))->copy()->startOfDay();
+                if ($endSchedule->lte($startSchedule)) {
+                    $endSchedule = $startSchedule->copy()->addDays(14);
+                }
+                $totalDays = max(1, $startSchedule->diffInDays($endSchedule));
+                $stepCount = max(1, $tplSteps->count());
+                $daysPerStep = max(1, (int) floor($totalDays / $stepCount));
+
+                foreach ($tplSteps as $sIdx => $tpl) {
+                    $stStart = $startSchedule->copy()->addDays($sIdx * $daysPerStep);
+                    $stEnd = $sIdx === $stepCount - 1
+                        ? $endSchedule->copy()
+                        : $stStart->copy()->addDays(max(0, $daysPerStep - 1));
+
+                    $stepStatus = 'belum';
+                    if ($row['status'] === Permintaan::STATUS_SELESAI) {
+                        $stepStatus = 'selesai';
+                    } elseif ($row['status'] === Permintaan::STATUS_DIKERJAKAN) {
+                        $stepStatus = $sIdx === 0 ? 'selesai' : ($sIdx === 1 ? 'proses' : 'belum');
+                    }
+
+                    $buktiId = null;
+                    if ($stepStatus === 'selesai') {
+                        $buktiBytes = $buildReadablePdf($row['nomor'], 'Bukti Tahap: ' . $tpl->nama_tahapan, $row['opd']->nama);
+                        $buktiPath = 'lampiran/bukti-' . strtolower($row['nomor']) . '-step-' . ($sIdx + 1) . '.pdf';
+                        Storage::disk('local')->put($buktiPath, $buktiBytes);
+                        $lamp = Lampiran::create([
+                            'permintaan_id' => $permintaan->id,
+                            'nama_file' => 'Bukti_' . $row['nomor'] . '_Tahap' . ($sIdx + 1) . '.pdf',
+                            'path' => $buktiPath,
+                            'ukuran' => strlen($buktiBytes),
+                            'tipe' => 'application/pdf',
+                        ]);
+                        $buktiId = $lamp->id;
+                    }
+
+                    $parentStep = \App\Models\PermintaanTahapan::create([
+                        'permintaan_id' => $permintaan->id,
+                        'parent_id' => null,
+                        'urutan' => $tpl->urutan,
+                        'nama_tahapan' => $tpl->nama_tahapan,
+                        'deskripsi' => $tpl->deskripsi_panduan,
+                        'status' => $stepStatus,
+                        'wajib_bukti' => $tpl->wajib_bukti,
+                        'bobot' => $tpl->bobot,
+                        'estimasi_mulai' => $stStart->toDateString(),
+                        'estimasi_selesai' => $stEnd->toDateString(),
+                        'dikerjakan_oleh' => $stepStatus !== 'belum' ? $row['developer']?->id : null,
+                        'catatan_hasil' => $stepStatus === 'selesai' ? 'Tahap telah diselesaikan dan diverifikasi.' : null,
+                        'lampiran_id' => $buktiId,
+                        'mulai_pada' => $stepStatus !== 'belum' ? $stStart : null,
+                        'selesai_pada' => $stepStatus === 'selesai' ? $stEnd : null,
+                    ]);
+
+                    $subs = $tpl->subTahapan;
+                    $subCount = $subs->count();
+                    if ($subCount > 0) {
+                        $subSpan = max(1, (int) floor(max(1, $stStart->diffInDays($stEnd) + 1) / $subCount));
+                        foreach ($subs as $subIdx => $subTpl) {
+                            $subStart = $stStart->copy()->addDays($subIdx * $subSpan);
+                            $subEnd = $subIdx === $subCount - 1
+                                ? $stEnd->copy()
+                                : $subStart->copy()->addDays(max(0, $subSpan - 1));
+                            $subStatus = $stepStatus === 'selesai'
+                                ? 'selesai'
+                                : ($stepStatus === 'proses' && $subIdx === 0 ? 'selesai' : ($stepStatus === 'proses' && $subIdx === 1 ? 'proses' : 'belum'));
+
+                            \App\Models\PermintaanTahapan::create([
+                                'permintaan_id' => $permintaan->id,
+                                'parent_id' => $parentStep->id,
+                                'urutan' => $subTpl->urutan,
+                                'nama_tahapan' => $subTpl->nama_tahapan,
+                                'deskripsi' => $subTpl->deskripsi_panduan,
+                                'status' => $subStatus,
+                                'wajib_bukti' => $subTpl->wajib_bukti,
+                                'bobot' => $subTpl->bobot,
+                                'estimasi_mulai' => $subStart->toDateString(),
+                                'estimasi_selesai' => $subEnd->toDateString(),
+                                'dikerjakan_oleh' => $subStatus !== 'belum' ? $row['developer']?->id : null,
+                                'catatan_hasil' => $subStatus === 'selesai' ? 'Sub-tahap selesai dikerjakan.' : null,
+                                'lampiran_id' => $subStatus === 'selesai' ? $buktiId : null,
+                                'mulai_pada' => $subStatus !== 'belum' ? $subStart : null,
+                                'selesai_pada' => $subStatus === 'selesai' ? $subEnd : null,
+                            ]);
+                        }
+                    }
+                }
             }
         }
     }

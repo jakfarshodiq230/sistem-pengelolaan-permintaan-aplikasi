@@ -4,6 +4,8 @@ use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\PerangkatDaerahController;
 use App\Http\Controllers\Web\PermintaanController;
+use App\Http\Controllers\Web\PermintaanTahapanController;
+use App\Http\Controllers\Web\TemplateTahapanController;
 use App\Http\Controllers\Web\UserMasterController;
 use App\Http\Controllers\Web\HistoryController;
 use Illuminate\Support\Facades\Auth;
@@ -59,6 +61,20 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('permintaan')
         ->name('permintaan.progres');
 
+    // Tahapan Kerja, Sub-Step Penjadwalan & Bukti Penyelesaian
+    Route::post('/permintaan/{permintaan}/tahapan', [PermintaanTahapanController::class, 'store'])
+        ->whereNumber('permintaan')
+        ->name('permintaan.tahapan.store');
+    Route::put('/permintaan/{permintaan}/tahapan/{tahapan}', [PermintaanTahapanController::class, 'updateSchedule'])
+        ->whereNumber(['permintaan', 'tahapan'])
+        ->name('permintaan.tahapan.update');
+    Route::post('/permintaan/{permintaan}/tahapan/{tahapan}/status', [PermintaanTahapanController::class, 'updateStatus'])
+        ->whereNumber(['permintaan', 'tahapan'])
+        ->name('permintaan.tahapan.status');
+    Route::delete('/permintaan/{permintaan}/tahapan/{tahapan}', [PermintaanTahapanController::class, 'destroy'])
+        ->whereNumber(['permintaan', 'tahapan'])
+        ->name('permintaan.tahapan.destroy');
+
     // Pratinjau (Inline PDF/Gambar) & Unduh Lampiran Terproteksi Policy (tidak di folder public)
     Route::get('/permintaan/{permintaan}/lampiran/{lampiran}/preview', [PermintaanController::class, 'previewLampiran'])
         ->whereNumber('permintaan')
@@ -80,6 +96,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengguna', [UserMasterController::class, 'store'])->name('users.store');
         Route::put('/pengguna/{user}', [UserMasterController::class, 'update'])->name('users.update');
         Route::delete('/pengguna/{user}', [UserMasterController::class, 'destroy'])->name('users.destroy');
+
+        Route::get('/template-tahapan', [TemplateTahapanController::class, 'index'])->name('template-tahapan.index');
+        Route::post('/template-tahapan', [TemplateTahapanController::class, 'store'])->name('template-tahapan.store');
+        Route::put('/template-tahapan/{templateTahapan}', [TemplateTahapanController::class, 'update'])->name('template-tahapan.update');
+        Route::delete('/template-tahapan/{templateTahapan}', [TemplateTahapanController::class, 'destroy'])->name('template-tahapan.destroy');
     });
 
     // History Permintaan Selesai

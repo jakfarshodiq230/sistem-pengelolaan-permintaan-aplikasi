@@ -35,6 +35,8 @@ const JENIS_OPTIONS: PermintaanJenis[] = [
   'aplikasi_baru',
   'pengembangan_fitur',
   'perbaikan_bug',
+  'it_support',
+  'lainnya',
 ];
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB

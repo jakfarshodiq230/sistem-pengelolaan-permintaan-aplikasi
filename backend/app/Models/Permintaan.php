@@ -52,6 +52,8 @@ class Permintaan extends Model
         'aplikasi_baru' => 'Aplikasi Baru',
         'pengembangan_fitur' => 'Pengembangan Fitur',
         'perbaikan_bug' => 'Perbaikan Bug',
+        'it_support' => 'IT Support',
+        'lainnya' => 'Lainnya',
     ];
 
     public const PRIORITAS_LABELS = [
@@ -111,6 +113,121 @@ class Permintaan extends Model
     public function lampiran(): HasMany
     {
         return $this->hasMany(Lampiran::class, 'permintaan_id')->orderBy('id', 'asc');
+    }
+
+    public function tahapan(): HasMany
+    {
+        return $this->hasMany(PermintaanTahapan::class, 'permintaan_id')
+            ->whereNull('parent_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
+    public function semuaTahapan(): HasMany
+    {
+        return $this->hasMany(PermintaanTahapan::class, 'permintaan_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
+    /**
+     * Hitung progres persentase & jumlah item pekerjaan yang dapat dieksekusi (leaf steps/sub-steps).
+     *
+     * @return array{persen:int, selesai:int, total:int, belum:int}
+     */
+    public function getRingkasanTahapanAttribute(): array
+    {
+        $steps = $this->relationLoaded('tahapan')
+            ? $this->tahapan
+            : $this->tahapan()->with('subTahapan')->get();
+
+        if ($steps->isEmpty()) {
+            $done = $this->status === self::STATUS_SELESAI ? 100 : 0;
+            return ['persen' => $done, 'selesai' => 0, 'total' => 0, 'belum' => 0];
+        }
+
+        $total = 0;
+        $selesai = 0;
+        $totalBobot = 0;
+        $selesaiBobot = 0;
+
+        foreach ($steps as $step) {
+            $children = $step->relationLoaded('subTahapan')
+                ? $step->subTahapan
+                : $step->subTahapan()->get();
+
+            $targets = $children->isNotEmpty() ? $children : collect([$step]);
+
+            foreach ($targets as $item) {
+                if ($item->status === PermintaanTahapan::STATUS_DILEWATI) {
+                    continue;
+                }
+                $total++;
+                $w = max(1, (int) $item->bobot);
+                $totalBobot += $w;
+                if ($item->status === PermintaanTahapan::STATUS_SELESAI) {
+                    $selesai++;
+                    $selesaiBobot += $w;
+                }
+            }
+        }
+
+        $persen = $totalBobot > 0 ? (int) round(($selesaiBobot / $totalBobot) * 100) : 100;
+
+        return [
+            'persen' => $persen,
+            'selesai' => $selesai,
+            'total' => $total,
+            'belum' => max(0, $total - $selesai),
+        ];
+    }
+
+    /**
+     * Status jadwal keseluruhan tiket terhadap target_tanggal atau sub-tahapan yang terlambat.
+     *
+     * @return array{kode:string, label:string}
+     */
+    public function getStatusJadwalAttribute(): array
+    {
+        if ($this->status === self::STATUS_SELESAI) {
+            return ['kode' => 'tepat_waktu', 'label' => 'Selesai'];
+        }
+        if ($this->status === self::STATUS_DITOLAK) {
+            return ['kode' => 'dilewati', 'label' => 'Ditutup'];
+        }
+
+        $steps = $this->relationLoaded('tahapan')
+            ? $this->tahapan
+            : $this->tahapan()->with('subTahapan')->get();
+
+        $lateCount = 0;
+        foreach ($steps as $step) {
+            $children = $step->relationLoaded('subTahapan') ? $step->subTahapan : $step->subTahapan()->get();
+            $targets = $children->isNotEmpty() ? $children : collect([$step]);
+            foreach ($targets as $t) {
+                if ($t->status_jadwal['kode'] === 'terlambat') {
+                    $lateCount++;
+                }
+            }
+        }
+
+        if ($lateCount > 0) {
+            return ['kode' => 'terlambat', 'label' => "{$lateCount} Tahap Terlambat"];
+        }
+
+        if ($this->target_tanggal) {
+            $today = \Carbon\Carbon::today('Asia/Jakarta');
+            $diff = $this->target_tanggal->copy()->startOfDay()->diffInDays($today, false);
+            if ($diff > 0) {
+                return ['kode' => 'terlambat', 'label' => "Lewat Target {$diff} hr"];
+            }
+            if ($diff >= -3) {
+                $sisa = abs($diff);
+                return ['kode' => 'mendekati', 'label' => $sisa === 0 ? 'Target Hari Ini' : "Sisa {$sisa} hr"];
+            }
+        }
+
+        return ['kode' => 'aman', 'label' => 'Sesuai Jadwal'];
     }
 
     /**

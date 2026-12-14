@@ -91,7 +91,6 @@
                         name="deskripsi"
                         id="deskripsi"
                         rows="5"
-                        minlength="10"
                         required
                         class="form-control @error('deskripsi') is-invalid @enderror"
                         placeholder="Uraikan latar belakang kebutuhan, pengguna sasaran, dan ruang lingkup fitur..."

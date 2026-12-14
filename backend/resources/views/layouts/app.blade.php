@@ -24,6 +24,9 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/summernote@0.9.1/dist/summernote-lite.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
 
     <style>
         :root {
@@ -635,6 +638,95 @@
             border-radius: 8px;
             font-size: 0.85rem;
         }
+
+        /* Rich Text Editor (Summernote Lite Minimalis) */
+        .note-editor.note-frame {
+            border: 1px solid var(--border-input) !important;
+            border-radius: 7px !important;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .note-editor.note-frame.note-focus {
+            border-color: var(--brand-cerulean) !important;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+        }
+        .note-editor .note-toolbar {
+            background: #f8fafc !important;
+            border-bottom: 1px solid var(--border-subtle) !important;
+            padding: 0.28rem 0.4rem !important;
+        }
+        .note-editor .note-btn {
+            border-color: transparent !important;
+            background: transparent !important;
+            color: #334155 !important;
+            font-size: 0.78rem !important;
+            padding: 0.22rem 0.42rem !important;
+            border-radius: 5px !important;
+        }
+        .note-editor .note-btn:hover,
+        .note-editor .note-btn.active {
+            background: #e2e8f0 !important;
+            color: var(--text-main) !important;
+        }
+        .note-editor .note-editing-area .note-editable {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            font-size: 0.85rem !important;
+            line-height: 1.6 !important;
+            color: var(--text-main) !important;
+            background: #ffffff !important;
+            padding: 0.55rem 0.75rem !important;
+        }
+        .note-editor .note-statusbar {
+            background: #f8fafc !important;
+            border-top: 1px solid var(--border-subtle) !important;
+        }
+        .rich-html p:last-child,
+        .rich-html ul:last-child,
+        .rich-html ol:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Searchable Dropdown (Select2 Bootstrap 5 Minimalis) */
+        .select2-container--bootstrap-5 .select2-selection {
+            border-color: var(--border-input) !important;
+            border-radius: 7px !important;
+            font-size: 0.85rem !important;
+            min-height: 36px !important;
+            color: var(--text-main) !important;
+            background-color: #ffffff !important;
+        }
+        .select2-container--bootstrap-5.select2-container--sm .select2-selection,
+        .form-select-sm + .select2-container--bootstrap-5 .select2-selection {
+            min-height: 31px !important;
+            font-size: 0.82rem !important;
+            border-radius: 6px !important;
+            padding: 0.22rem 0.65rem !important;
+        }
+        .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+        .select2-container--bootstrap-5.select2-container--open .select2-selection {
+            border-color: var(--brand-cerulean) !important;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12) !important;
+        }
+        .select2-container--bootstrap-5 .select2-dropdown {
+            border-color: var(--border-input) !important;
+            border-radius: 8px !important;
+            box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.12) !important;
+            font-size: 0.83rem !important;
+        }
+        .select2-container--bootstrap-5 .select2-dropdown .select2-search .select2-search__field {
+            border-color: var(--border-input) !important;
+            border-radius: 6px !important;
+            font-size: 0.82rem !important;
+            padding: 0.3rem 0.55rem !important;
+        }
+        .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option.select2-results__option--highlighted {
+            background-color: var(--brand-soft) !important;
+            color: var(--accent-ink) !important;
+        }
+        .select2-container--bootstrap-5 .select2-dropdown .select2-results__options .select2-results__option.select2-results__option--selected {
+            background-color: var(--accent-ink) !important;
+            color: #ffffff !important;
+        }
     </style>
     @stack('styles')
 </head>
@@ -724,6 +816,146 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/summernote@0.9.1/dist/summernote-lite.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        (function () {
+            function initSearchableDropdowns() {
+                if (!window.jQuery || !$.fn.select2) return;
+
+                $('main select:not(.no-search)').each(function () {
+                    var $sel = $(this);
+                    if ($sel.hasClass('js-select2-ready') || $sel.closest('.dataTables_length').length) {
+                        return;
+                    }
+
+                    var $modal = $sel.closest('.modal');
+                    var isSm = $sel.hasClass('form-select-sm');
+
+                    $sel.addClass('js-select2-ready').select2({
+                        theme: 'bootstrap-5',
+                        width: '100%',
+                        minimumResultsForSearch: 0,
+                        dropdownParent: $modal.length ? $modal : $(document.body),
+                        selectionCssClass: isSm ? 'select2--small' : '',
+                        dropdownCssClass: isSm ? 'select2--small' : '',
+                        language: {
+                            noResults: function () { return 'Data tidak ditemukan'; },
+                            searching: function () { return 'Mencari...'; }
+                        }
+                    });
+
+                    // Teruskan event change native agar listener vanilla JS (filter DataTables) tetap terpanggil
+                    $sel.on('select2:select select2:clear', function () {
+                        this.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                });
+
+                // Sinkronkan tampilan Select2 setiap kali modal Bootstrap dibuka (termasuk modal Edit)
+                $(document).on('shown.bs.modal', '.modal', function () {
+                    $(this).find('select.js-select2-ready').trigger('change.select2');
+                });
+            }
+
+            $(initSearchableDropdowns);
+        })();
+    </script>
+    <script>
+        (function () {
+            function isEmptyRichHtml(html) {
+                if (!html) return true;
+                var tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                var text = (tmp.textContent || tmp.innerText || '').replace(/\u00a0/g, ' ').trim();
+                return text.length === 0;
+            }
+
+            window.syncRichTextEditors = function () {
+                if (!window.jQuery || !$.fn.summernote) return;
+                $('textarea.js-rte-ready').each(function () {
+                    var $ta = $(this);
+                    var code = $ta.summernote('code');
+                    $ta.val(isEmptyRichHtml(code) ? '' : code);
+                });
+            };
+
+            window.setBobotValue = function (inputEl, val) {
+                if (!inputEl) return;
+                var num = Math.min(20, Math.max(1, parseInt(val || '1', 10) || 1));
+                inputEl.value = String(num);
+                var wrap = inputEl.closest('.js-bobot-control');
+                if (!wrap) return;
+                var pct = Math.round((num / 20) * 100);
+                var bar = wrap.querySelector('.js-bobot-bar');
+                var badge = wrap.querySelector('.js-bobot-badge');
+                if (bar) {
+                    bar.style.width = pct + '%';
+                    bar.setAttribute('aria-valuenow', String(num));
+                }
+                if (badge) {
+                    badge.textContent = num + ' / 20 (' + pct + '%)';
+                }
+            };
+
+            document.addEventListener('input', function (e) {
+                if (e.target && e.target.classList && e.target.classList.contains('js-bobot-range')) {
+                    window.setBobotValue(e.target, e.target.value);
+                }
+            });
+
+            window.setRichTextValue = function (el, htmlValue) {
+                if (!el) return;
+                var val = htmlValue || '';
+                el.value = val;
+                if (window.jQuery && $.fn.summernote && $(el).hasClass('js-rte-ready')) {
+                    $(el).summernote('code', val);
+                }
+            };
+
+            $(function () {
+                if (!window.jQuery || !$.fn.summernote) return;
+
+                $('textarea:not(.no-rte)').each(function () {
+                    var $ta = $(this);
+                    if ($ta.hasClass('js-rte-ready')) return;
+
+                    var isCompact = $ta.hasClass('form-control-sm') || Number($ta.attr('rows') || 3) <= 3;
+                    var minH = isCompact ? 82 : 160;
+                    var toolbar = isCompact
+                        ? [
+                            ['style', ['bold', 'italic', 'underline']],
+                            ['para', ['ul', 'ol']],
+                            ['insert', ['link']],
+                            ['misc', ['undo', 'redo']]
+                        ]
+                        : [
+                            ['style', ['style']],
+                            ['font', ['bold', 'italic', 'underline', 'clear']],
+                            ['para', ['ul', 'ol', 'paragraph']],
+                            ['insert', ['link']],
+                            ['view', ['codeview']]
+                        ];
+
+                    $ta.addClass('js-rte-ready').summernote({
+                        placeholder: $ta.attr('placeholder') || '',
+                        tabsize: 2,
+                        minHeight: minH,
+                        disableDragAndDrop: true,
+                        toolbar: toolbar,
+                        callbacks: {
+                            onChange: function (contents) {
+                                $ta.val(isEmptyRichHtml(contents) ? '' : contents);
+                            }
+                        }
+                    });
+                });
+
+                document.addEventListener('submit', function () {
+                    window.syncRichTextEditors();
+                }, true);
+            });
+        })();
+    </script>
     <script>
         (function () {
             const root = document.documentElement;

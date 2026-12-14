@@ -71,16 +71,19 @@ class HistoryController extends Controller
             6 => 'target_tanggal',
             7 => 'updated_at',
         ];
-        $orderColIdx = (int) $request->input('order.0.column', 7);
-        $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $orderColumn = $sortableColumns[$orderColIdx] ?? 'updated_at';
-
+        $orderColIdx = $request->input('order.0.column');
         $start = max(0, (int) $request->input('start', 0));
         $length = min(100, max(1, (int) $request->input('length', 10)));
 
+        if ($orderColIdx !== null && isset($sortableColumns[(int) $orderColIdx])) {
+            $orderColumn = $sortableColumns[(int) $orderColIdx];
+            $orderDir = strtolower((string) $request->input('order.0.dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+            $filteredQuery->orderBy($orderColumn, $orderDir)->orderByDesc('id');
+        } else {
+            $filteredQuery->orderByDesc('created_at')->orderByDesc('id');
+        }
+
         $items = $filteredQuery
-            ->orderBy($orderColumn, $orderDir)
-            ->orderByDesc('id')
             ->skip($start)
             ->take($length)
             ->get();

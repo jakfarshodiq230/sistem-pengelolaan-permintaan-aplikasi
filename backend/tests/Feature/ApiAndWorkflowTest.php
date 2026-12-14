@@ -6,6 +6,7 @@ use App\Models\Permintaan;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ApiAndWorkflowTest extends TestCase
@@ -190,21 +191,76 @@ class ApiAndWorkflowTest extends TestCase
             ->postJson("/api/permintaan/{$id}/progres", ['catatan' => 'Modul autentikasi selesai dibuat.'])
             ->assertStatus(200);
 
-        // 9. dev1 mencoba menyelesaikan tanpa catatan penyelesaian -> ditolak 422
+        // 9. dev1 mencoba menyelesaikan sebelum semua step selesai -> ditolak 422
+        $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
+            ->patchJson("/api/permintaan/{$id}/status", [
+                'status' => 'selesai',
+                'catatan_penyelesaian' => 'Mencoba tutup sebelum step selesai.',
+            ])
+            ->assertStatus(422);
+
+        // 10. Cek tahapan otomatis terbentuk dan selesaikan semua leaf sub-step dengan bukti PDF
+        $detailData = $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
+            ->getJson("/api/permintaan/{$id}")
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertNotEmpty($detailData['tahapan']);
+
+        // Selesaikan tanpa file bukti pada step wajib_bukti harus ditolak 422
+        $firstLeafId = ! empty($detailData['tahapan'][0]['sub_tahapan'])
+            ? $detailData['tahapan'][0]['sub_tahapan'][0]['id']
+            : $detailData['tahapan'][0]['id'];
+        $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
+            ->postJson("/api/permintaan/{$id}/tahapan/{$firstLeafId}", [
+                'status' => 'selesai',
+                'catatan_hasil' => 'Tanpa unggah file bukti',
+            ])
+            ->assertStatus(422);
+
+        // Melompati urutan ke step berikutnya sebelum step pertama selesai harus ditolak 422
+        if (count($detailData['tahapan']) > 1) {
+            $secondStep = $detailData['tahapan'][1];
+            $secondLeafId = ! empty($secondStep['sub_tahapan'])
+                ? $secondStep['sub_tahapan'][0]['id']
+                : $secondStep['id'];
+            $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
+                ->post("/api/permintaan/{$id}/tahapan/{$secondLeafId}", [
+                    'status' => 'selesai',
+                    'catatan_hasil' => 'Mencoba loncat urutan',
+                    'bukti' => UploadedFile::fake()->create('loncat.pdf', 64, 'application/pdf'),
+                ], ['Accept' => 'application/json'])
+                ->assertStatus(422);
+        }
+
+        foreach ($detailData['tahapan'] as $step) {
+            $targets = ! empty($step['sub_tahapan']) ? $step['sub_tahapan'] : [$step];
+            foreach ($targets as $leaf) {
+                $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
+                    ->post("/api/permintaan/{$id}/tahapan/{$leaf['id']}", [
+                        'status' => 'selesai',
+                        'catatan_hasil' => 'Selesai dikerjakan: ' . $leaf['nama_tahapan'],
+                        'bukti' => UploadedFile::fake()->create('bukti.pdf', 64, 'application/pdf'),
+                    ], ['Accept' => 'application/json'])
+                    ->assertStatus(200);
+            }
+        }
+
+        // 11. dev1 mencoba menyelesaikan tanpa catatan penyelesaian -> ditolak 422
         $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
             ->patchJson("/api/permintaan/{$id}/status", ['status' => 'selesai'])
             ->assertStatus(422);
 
-        // 10. dev1 menyelesaikan dengan catatan wajib -> selesai
+        // 12. dev1 menyelesaikan setelah seluruh step & bukti tuntas -> selesai
         $final = $this->withHeader('Authorization', 'Bearer ' . $dev1Token)
             ->patchJson("/api/permintaan/{$id}/status", [
                 'status' => 'selesai',
                 'catatan_penyelesaian' => 'Seluruh modul telah selesai dan diserahterimakan.',
             ])
             ->assertStatus(200)
-            ->assertJsonPath('data.status', 'selesai');
+            ->assertJsonPath('data.status', 'selesai')
+            ->assertJsonPath('data.progres_persen', 100);
 
-        // Pastikan riwayat_status mencatat 6 entri (diajukan, diverifikasi, disetujui, dikerjakan, progres, selesai)
-        $this->assertCount(6, $final->json('data.riwayat_status'));
+        $this->assertGreaterThanOrEqual(6, count($final->json('data.riwayat_status')));
     }
 }

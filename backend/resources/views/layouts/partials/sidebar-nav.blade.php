@@ -80,6 +80,15 @@
                 <i class="bi bi-people"></i>
                 <span class="sidebar-text">Pengguna</span>
             </a>
+
+            <a
+                href="{{ route('master.template-tahapan.index') }}"
+                class="nav-link {{ request()->routeIs('master.template-tahapan.*') ? 'active' : '' }}"
+                data-sidebar-tooltip="Master Tahapan"
+            >
+                <i class="bi bi-list-check"></i>
+                <span class="sidebar-text">Master Tahapan</span>
+            </a>
         </nav>
     @endif
 

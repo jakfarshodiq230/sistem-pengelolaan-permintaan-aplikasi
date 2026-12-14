@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Linking,
+  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -24,6 +26,7 @@ import {
   LampiranItem,
   PermintaanDetail,
   PermintaanStatus,
+  PermintaanTahapanItem,
   STATUS_THEMES,
 } from '../models/types';
 import { apiService } from '../services/apiService';
@@ -56,6 +59,10 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
   const [noteInput, setNoteInput] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [previewLampiran, setPreviewLampiran] = useState<LampiranItem | null>(null);
+  const [stepTarget, setStepTarget] = useState<PermintaanTahapanItem | null>(null);
+  const [stepCatatan, setStepCatatan] = useState('');
+  const [stepBukti, setStepBukti] = useState<{ uri: string; name: string; mimeType: string } | null>(null);
+  const [stepSubmitting, setStepSubmitting] = useState(false);
 
   const loadDetail = useCallback(
     async (isRefresh = false) => {
@@ -177,6 +184,109 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
       });
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleStartStep = async (tahap: PermintaanTahapanItem) => {
+    if (!detail) return;
+    setActionLoading(true);
+    try {
+      const updated = await apiService.updateTahapanStatus(detail.id, tahap.id, {
+        status: 'proses',
+      });
+      setDetail(updated);
+      onUpdated();
+      showToast({
+        type: 'success',
+        title: 'Tahap Dimulai',
+        message: `"${tahap.nama_tahapan}" ditandai sedang dikerjakan.`,
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Gagal Memperbarui',
+        message: err?.message || 'Tidak dapat memulai tahapan.',
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handlePickStepBukti = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: ['application/pdf', 'image/jpeg', 'image/png'],
+        multiple: false,
+        copyToCacheDirectory: true,
+      });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      if ((asset.size ?? 0) > 2 * 1024 * 1024) {
+        showToast({
+          type: 'warning',
+          title: 'Ukuran Melebihi 2 MB',
+          message: 'Ukuran berkas bukti maksimal 2 MB.',
+        });
+        return;
+      }
+      const ext = (asset.name.split('.').pop() || '').toLowerCase();
+      const mime =
+        asset.mimeType ||
+        (ext === 'pdf' ? 'application/pdf' : ext === 'png' ? 'image/png' : 'image/jpeg');
+      setStepBukti({ uri: asset.uri, name: asset.name, mimeType: mime });
+    } catch {
+      showToast({
+        type: 'error',
+        title: 'Gagal Membuka Berkas',
+        message: 'Tidak dapat memilih berkas dari perangkat.',
+      });
+    }
+  };
+
+  const handleFinishStep = async () => {
+    if (!detail || !stepTarget) return;
+    if (!stepCatatan.trim()) {
+      showToast({
+        type: 'warning',
+        title: 'Catatan Hasil Wajib',
+        message: 'Tuliskan ringkasan hasil penyelesaian tahap ini.',
+      });
+      return;
+    }
+    if (stepTarget.wajib_bukti && !stepBukti && !stepTarget.bukti) {
+      showToast({
+        type: 'warning',
+        title: 'Bukti Penyelesaian Wajib',
+        message: 'Unggah berkas bukti penyelesaian (PDF, JPG, atau PNG) terlebih dahulu.',
+      });
+      return;
+    }
+
+    setStepSubmitting(true);
+    try {
+      const updated = await apiService.updateTahapanStatus(detail.id, stepTarget.id, {
+        status: 'selesai',
+        catatan_hasil: stepCatatan.trim(),
+        bukti: stepBukti,
+      });
+      setDetail(updated);
+      setStepTarget(null);
+      setStepCatatan('');
+      setStepBukti(null);
+      onUpdated();
+      showToast({
+        type: 'success',
+        title: 'Tahap Diselesaikan',
+        message: `"${stepTarget.nama_tahapan}" selesai beserta bukti penyelesaian.`,
+      });
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Gagal Menyelesaikan Tahap',
+        message: err?.message || 'Gagal memperbarui tahapan.',
+      });
+    } finally {
+      setStepSubmitting(false);
     }
   };
 
@@ -324,6 +434,170 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
             ) : null}
           </View>
 
+          {/* Tahapan Pekerjaan, Sub-Step Penjadwalan & Bukti */}
+          {detail.tahapan && detail.tahapan.length > 0 && (
+            <View style={styles.card}>
+              <View style={styles.tahapanHeaderRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.sectionTitle}>Tahapan &amp; Penjadwalan</Text>
+                  <Text style={styles.tahapanMetaText}>
+                    Progres {detail.progres_persen ?? 0}% ({detail.tahapan_selesai ?? 0}/
+                    {detail.tahapan_total ?? 0} tahap selesai)
+                  </Text>
+                </View>
+                {detail.status_jadwal_label ? (
+                  <View
+                    style={[
+                      styles.jadwalPill,
+                      detail.status_jadwal === 'terlambat' && {
+                        backgroundColor: '#fef2f2',
+                        borderColor: '#fecaca',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.jadwalPillText,
+                        detail.status_jadwal === 'terlambat' && { color: '#b91c1c' },
+                      ]}
+                    >
+                      {detail.status_jadwal_label}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${Math.min(100, Math.max(0, detail.progres_persen ?? 0))}%`,
+                      backgroundColor:
+                        (detail.progres_persen ?? 0) >= 100 ? '#059669' : '#0284c7',
+                    },
+                  ]}
+                />
+              </View>
+
+              {detail.tahapan.map((step) => {
+                const hasSub = step.sub_tahapan && step.sub_tahapan.length > 0;
+                const canExec =
+                  detail.status === 'dikerjakan' &&
+                  (user?.peran === 'admin' || user?.peran === 'developer');
+                const renderStepBox = (
+                  node: PermintaanTahapanItem,
+                  labelNum: string,
+                  isChild: boolean
+                ) => {
+                  const nodeIsLeaf = isChild || !hasSub;
+                  return (
+                    <View
+                      key={node.id}
+                      style={[
+                        isChild ? styles.subStepBox : styles.parentStepBox,
+                      ]}
+                    >
+                      <View style={styles.stepTopLine}>
+                        <Text style={styles.stepCodeTag}>{labelNum}</Text>
+                        <Text style={styles.stepNameText}>{node.nama_tahapan}</Text>
+                      </View>
+
+                      <View style={styles.stepBadgesLine}>
+                        <View
+                          style={[
+                            styles.miniStatusPill,
+                            node.status === 'selesai'
+                              ? { backgroundColor: '#dcfce7', borderColor: '#86efac' }
+                              : node.status === 'proses'
+                              ? { backgroundColor: '#fef3c7', borderColor: '#fcd34d' }
+                              : { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.miniStatusText,
+                              {
+                                color:
+                                  node.status === 'selesai'
+                                    ? '#15803d'
+                                    : node.status === 'proses'
+                                    ? '#b45309'
+                                    : '#475569',
+                              },
+                            ]}
+                          >
+                            {node.status_label}
+                          </Text>
+                        </View>
+                        {node.estimasi_mulai || node.estimasi_selesai ? (
+                          <Text style={styles.stepDateRange}>
+                            {node.estimasi_mulai || '—'} s.d. {node.estimasi_selesai || '—'} ·{' '}
+                            {node.status_jadwal_label}
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      {nodeIsLeaf && node.catatan_hasil ? (
+                        <Text style={styles.stepResultText}>Hasil: {node.catatan_hasil}</Text>
+                      ) : null}
+
+                      <View style={styles.stepBtnRow}>
+                        {nodeIsLeaf && node.bukti ? (
+                          <TouchableOpacity
+                            style={styles.previewBtn}
+                            onPress={() => setPreviewLampiran(node.bukti)}
+                          >
+                            <Ionicons name="document-text-outline" size={13} color="#059669" />
+                            <Text style={styles.previewBtnText}>Lihat Bukti</Text>
+                          </TouchableOpacity>
+                        ) : null}
+
+                        {nodeIsLeaf && canExec && node.status !== 'selesai' ? (
+                          <>
+                            {node.status === 'belum' && (
+                              <TouchableOpacity
+                                style={styles.stepStartBtn}
+                                onPress={() => handleStartStep(node)}
+                                disabled={actionLoading}
+                              >
+                                <Text style={styles.stepStartText}>Mulai</Text>
+                              </TouchableOpacity>
+                            )}
+                            <TouchableOpacity
+                              style={styles.stepDoneBtn}
+                              onPress={() => {
+                                setStepTarget(node);
+                                setStepCatatan(node.catatan_hasil || '');
+                                setStepBukti(null);
+                              }}
+                              disabled={actionLoading}
+                            >
+                              <Text style={styles.stepDoneText}>Selesai &amp; Bukti</Text>
+                            </TouchableOpacity>
+                          </>
+                        ) : null}
+                      </View>
+                    </View>
+                  );
+                };
+
+                return (
+                  <View key={step.id} style={styles.stepGroupWrap}>
+                    {renderStepBox(step, `Step ${step.urutan}`, false)}
+                    {hasSub && (
+                      <View style={styles.subStepsIndent}>
+                        {step.sub_tahapan.map((sub) =>
+                          renderStepBox(sub, `${step.urutan}.${sub.urutan}`, true)
+                        )}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
           {/* Lampiran dengan Pratinjau PDF & Gambar */}
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>
@@ -468,31 +742,53 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
               )}
 
               {user?.peran === 'developer' && detail.status === 'dikerjakan' && (
-                <View style={styles.actionRow}>
-                  <TouchableOpacity
-                    style={[
-                      styles.actionBtn,
-                      {
-                        backgroundColor: '#ffffff',
-                        borderWidth: 1,
-                        borderColor: '#d4d4d8',
-                      },
-                    ]}
-                    onPress={handleAddProgres}
-                    disabled={actionLoading}
-                  >
-                    <Text style={[styles.actionBtnText, { color: '#18181b' }]}>
-                      + Simpan Progres
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: '#18181b' }]}
-                    onPress={() => handleTransition('selesai')}
-                    disabled={actionLoading}
-                  >
-                    <Text style={styles.actionBtnText}>Tandai Selesai</Text>
-                  </TouchableOpacity>
-                </View>
+                <>
+                  {(detail.tahapan_total ?? 0) > 0 &&
+                    (detail.tahapan_selesai ?? 0) < (detail.tahapan_total ?? 0) && (
+                      <View style={styles.lockWarningBox}>
+                        <Text style={styles.lockWarningText}>
+                          Selesaikan seluruh {(detail.tahapan_total ?? 0) - (detail.tahapan_selesai ?? 0)}{' '}
+                          tahapan/sub-tahapan beserta buktinya sebelum menandai Selesai.
+                        </Text>
+                      </View>
+                    )}
+                  <View style={styles.actionRow}>
+                    <TouchableOpacity
+                      style={[
+                        styles.actionBtn,
+                        {
+                          backgroundColor: '#ffffff',
+                          borderWidth: 1,
+                          borderColor: '#d4d4d8',
+                        },
+                      ]}
+                      onPress={handleAddProgres}
+                      disabled={actionLoading}
+                    >
+                      <Text style={[styles.actionBtnText, { color: '#18181b' }]}>
+                        + Simpan Progres
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.actionBtn,
+                        { backgroundColor: '#18181b' },
+                        (detail.tahapan_total ?? 0) > 0 &&
+                          (detail.tahapan_selesai ?? 0) < (detail.tahapan_total ?? 0) && {
+                            opacity: 0.45,
+                          },
+                      ]}
+                      onPress={() => handleTransition('selesai')}
+                      disabled={
+                        actionLoading ||
+                        ((detail.tahapan_total ?? 0) > 0 &&
+                          (detail.tahapan_selesai ?? 0) < (detail.tahapan_total ?? 0))
+                      }
+                    >
+                      <Text style={styles.actionBtnText}>Tandai Selesai</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
               )}
             </View>
           )}
@@ -593,6 +889,80 @@ export const PermintaanDetailScreen: React.FC<Props> = ({
         )}
         </KeyboardAvoidingView>
       )}
+
+      <Modal
+        visible={stepTarget !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!stepSubmitting) setStepTarget(null);
+        }}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Selesaikan Tahap</Text>
+            <Text style={styles.modalSub} numberOfLines={2}>
+              {stepTarget?.nama_tahapan}
+            </Text>
+
+            <Text style={styles.modalLabel}>Catatan Hasil Penyelesaian *</Text>
+            <TextInput
+              value={stepCatatan}
+              onChangeText={setStepCatatan}
+              placeholder="Ringkasan hasil pekerjaan tahap ini..."
+              placeholderTextColor="#a1a1aa"
+              multiline
+              style={[styles.noteInput, { minHeight: 82 }]}
+            />
+
+            <Text style={styles.modalLabel}>
+              Bukti Penyelesaian (PDF/JPG/PNG ≤ 2 MB){' '}
+              {stepTarget?.wajib_bukti && !stepTarget?.bukti ? '*' : '(Opsional)'}
+            </Text>
+            <TouchableOpacity
+              style={styles.pickProofBtn}
+              onPress={handlePickStepBukti}
+              disabled={stepSubmitting}
+            >
+              <Ionicons name="attach-outline" size={18} color="#18181b" />
+              <Text style={styles.pickProofText} numberOfLines={1}>
+                {stepBukti
+                  ? stepBukti.name
+                  : stepTarget?.bukti
+                  ? `Terunggah: ${stepTarget.bukti.nama_file}`
+                  : 'Pilih berkas bukti (PDF/JPG/PNG)'}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                style={[
+                  styles.actionBtn,
+                  { backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#d4d4d8' },
+                ]}
+                onPress={() => setStepTarget(null)}
+                disabled={stepSubmitting}
+              >
+                <Text style={[styles.actionBtnText, { color: '#18181b' }]}>Batal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: '#18181b' }]}
+                onPress={handleFinishStep}
+                disabled={stepSubmitting}
+              >
+                {stepSubmitting ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.actionBtnText}>Simpan &amp; Selesai</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       <AttachmentPreviewModal
         visible={previewLampiran !== null}
@@ -1022,5 +1392,190 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#18181b',
     lineHeight: 18,
+  },
+  tahapanHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 8,
+  },
+  tahapanMetaText: {
+    fontSize: 12,
+    color: '#71717a',
+    marginTop: 2,
+  },
+  jadwalPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  jadwalPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#1d4ed8',
+  },
+  progressTrack: {
+    height: 7,
+    borderRadius: 999,
+    backgroundColor: '#e4e4e7',
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  stepGroupWrap: {
+    marginBottom: 10,
+  },
+  parentStepBox: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 10,
+    padding: 10,
+  },
+  subStepsIndent: {
+    marginTop: 6,
+    paddingLeft: 12,
+    borderLeftWidth: 2,
+    borderLeftColor: '#bfdbfe',
+    gap: 6,
+  },
+  subStepBox: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e4e4e7',
+    borderRadius: 8,
+    padding: 9,
+  },
+  stepTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  stepCodeTag: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0052cc',
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  stepNameText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#18181b',
+  },
+  stepBadgesLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  stepDateRange: {
+    fontSize: 11,
+    color: '#64748b',
+  },
+  stepResultText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: '#27272a',
+  },
+  stepBtnRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  stepStartBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#d4d4d8',
+    backgroundColor: '#ffffff',
+  },
+  stepStartText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#18181b',
+  },
+  stepDoneBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: '#0052cc',
+  },
+  stepDoneText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#ffffff',
+  },
+  lockWarningBox: {
+    backgroundColor: '#fffbeb',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    borderRadius: 8,
+    padding: 9,
+    marginBottom: 10,
+  },
+  lockWarningText: {
+    fontSize: 12,
+    color: '#92400e',
+    lineHeight: 17,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'center',
+    padding: 18,
+  },
+  modalCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 18,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#18181b',
+  },
+  modalSub: {
+    fontSize: 12.5,
+    color: '#52525b',
+    marginTop: 2,
+    marginBottom: 12,
+  },
+  modalLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#3f3f46',
+    marginBottom: 6,
+  },
+  pickProofBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#cbd5e1',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 14,
+    backgroundColor: '#f8fafc',
+  },
+  pickProofText: {
+    flex: 1,
+    fontSize: 12.5,
+    color: '#18181b',
   },
 });
